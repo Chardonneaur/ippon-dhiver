@@ -13,4 +13,8 @@ Pour l'offrir, ajoutez un prénom à l'adresse : `#pour=Prénom`.
 
 En tournoi, les deux jeux de touches fonctionnent. Échap ramène au menu.
 
-HTML, canvas et Web Audio, sans dépendance. Personnages, décors et musique originaux.
+## Mode webcam
+
+Facultatif : poings, pieds, garde, pas de côté, accroupi et saut se font pour de vrai, après un court tutoriel. Il faut 2 à 3 mètres de recul. L'image est analysée dans le navigateur : rien n'est envoyé ni enregistré.
+
+HTML, canvas et Web Audio. Personnages, décors et musique originaux. La détection de posture utilise [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Google, licence Apache 2.0), hébergé dans `vendor/mediapipe`.

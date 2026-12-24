@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'">
 <title>Ippon d'Hiver</title>
 <meta name="description" content="Un duel de karaté au point, sous la neige. Un ou deux joueurs, dans le navigateur.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%2314283f'/><circle cx='16' cy='16' r='8' fill='%23ffb04a'/></svg>">
@@ -13,22 +14,25 @@
     <p id="gift" hidden></p>
     <h1>Ippon d'Hiver</h1>
     <p class="sub">Cinq adversaires, trois décors, une chouette pour arbitre.</p>
+    <div id="k1" class="keys" hidden></div><div id="k2" class="keys" hidden></div>
     <div class="row"><button id="solo" class="big">Tournoi, 1 joueur</button>
     <button id="duo" class="big">Duel, 2 joueurs</button>
-    <button id="how">Commandes</button></div>
+    <button id="camB" class="big">Mode webcam</button>
+    <button id="how">Tous les coups</button></div>
   </section>
   <section id="help" class="panel" hidden>
-    <h2>Commandes</h2>
-    <table><thead><tr><th></th><th>Joueur 1</th><th>Joueur 2</th></tr></thead><tbody id="keys"></tbody></table>
-    <ul>
-      <li><b>Poing</b> : 1 point. Avec bas : poing bas.</li>
-      <li><b>Pied</b> : 2 points. Avec avant : à la tête, 3 points. Avec bas : balayage, 1 point.</li>
-      <li><b>Saut puis pied</b> : pied sauté, 3 points.</li>
-      <li><b>Garde</b> : pare le corps et la tête. Avec bas : pare le corps et les jambes. Elle fatigue si on la tient trop longtemps.</li>
-      <li>Le premier à 8 points gagne, ou celui qui mène après 60 secondes. À égalité, le point suivant décide.</li>
-    </ul>
+    <h2>Tous les coups</h2>
+    <div id="cards"></div>
+    <p>« Avant », c'est vers l'adversaire. Le premier à 8 points gagne, ou celui qui mène après 60 secondes. La garde fatigue si on la tient trop longtemps.</p>
     <button id="back" class="big">Retour</button>
   </section>
+  <section id="tuto" class="panel" hidden>
+    <div class="cams"><canvas id="tCam" width="640" height="480"></canvas><canvas id="tDemo" width="400" height="300"></canvas></div>
+    <div class="say"><small id="tN"></small><h2 id="tT"></h2><p id="tD"></p><p id="tMsg" role="status"></p>
+    <div class="row"><button id="tRetry" class="big">Réessayer</button><button id="tSkip">Passer l'étape</button><button id="tGo" class="big">Combattre</button><button id="tQuit">Menu</button></div>
+    <small>L'image reste sur votre appareil : rien n'est envoyé ni enregistré. Dégagez l'espace autour de vous.</small></div>
+  </section>
+  <div id="live" hidden><canvas id="liveC" width="240" height="180"></canvas><button id="recal">Recentrer</button></div>
   <section id="end" class="panel" hidden>
     <h2 id="endT"></h2><p id="endP"></p>
     <div class="row"><button id="next" class="big"></button><button id="quit">Menu</button></div>
@@ -38,5 +42,5 @@
     <div class="act"><button data-k="p">Poing</button><button data-k="k">Pied</button><button data-k="b">Garde</button></div>
   </div>
 </main>
-<script src="engine.js"></script><script src="art.js"></script><script src="game.js"></script>
+<script src="engine.js"></script><script src="art.js"></script><script src="music.js"></script><script src="motion.js"></script><script src="webcam.js"></script><script src="game.js"></script>
 </body></html>

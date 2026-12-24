@@ -2,10 +2,10 @@
 (function (root) {
   const FLOOR = 462, R = Math.PI / 180;
   const CAST = [
-    { name: 'Loïk', gi: '#2fa39a', pants: '#efe5d0', belt: '#ffb04a', skin: '#e0a47c', hair: '#4a2b20', style: 'bun' },
+    { name: 'Loïk', gi: '#2fa39a', pants: '#efe5d0', belt: '#ffb04a', skin: '#e6b594', hair: '#3a2b25', beard: '#7d4c30', style: 'curly' },
     { name: 'Pim', gi: '#e2b13c', pants: '#3d4a63', belt: '#f4ead8', skin: '#f0c49c', hair: '#b4532a', style: 'spike', line: 'Pim fait beaucoup de bruit et garde peu.' },
     { name: 'Bruma', gi: '#9a86cf', pants: '#efe5d0', belt: '#35557a', skin: '#8d5a3c', hair: '#1e1820', style: 'braid', line: 'Bruma attend que vous vous découvriez.' },
-    { name: 'Osvald', gi: '#5f8a4c', pants: '#2c3a33', belt: '#e2b13c', skin: '#e8b48e', hair: '#8b5a2b', style: 'beard', line: 'Osvald, bûcheron, avance toujours.' },
+    { name: 'Osvald', gi: '#5f8a4c', pants: '#2c3a33', belt: '#e2b13c', skin: '#e8b48e', hair: '#dca94f', style: 'beard', line: 'Osvald, bûcheron, avance toujours.' },
     { name: 'Ragna', gi: '#e0705a', pants: '#33304a', belt: '#f4ead8', skin: '#c98a62', hair: '#ead9b0', style: 'braid', line: 'Ragna punit chaque coup raté.' },
     { name: 'Maître Corvin', gi: '#3a3350', pants: '#201c30', belt: '#c9ced9', skin: '#d6a683', hair: '#c9ced9', style: 'beard', line: 'Maître Corvin tient le sommet depuis vingt hivers.' }
   ];
@@ -60,6 +60,33 @@
     const n = parseInt(hex.slice(1), 16);
     return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * k)).join() + ')';
   }
+  // cheveux courts bouclés, barbe pleine et moustache châtain-roux
+  function curly(c, who) {
+    c.fillStyle = who.hair;
+    [[-15, 0, 5], [-16, -7, 6], [-13, -14, 7], [-6, -19, 7.5], [2, -20, 7.5], [9, -17, 6.5], [13, -12, 4.5], [-8, -10, 7], [1, -13, 6]].forEach(q => { c.beginPath(); c.arc(q[0], q[1], q[2], 0, 7); c.fill(); });
+    c.strokeStyle = shade(who.hair, 1.5); c.lineWidth = 1.4;
+    [[-12, -13], [-5, -18], [3, -19], [9, -15], [-13, -5]].forEach(q => { c.beginPath(); c.arc(q[0], q[1], 3.2, 2.6, 5.6); c.stroke(); });
+    c.fillStyle = who.beard; c.beginPath(); c.moveTo(-14, 0); c.quadraticCurveTo(-9, 5, -3, 5); c.quadraticCurveTo(8, 2, 16, 5);
+    c.quadraticCurveTo(19, 16, 11, 23); c.quadraticCurveTo(0, 27, -8, 18); c.quadraticCurveTo(-14, 10, -14, 0); c.fill();
+    [[-6, 18, 4], [0, 22, 4.5], [7, 23, 4.5], [13, 18, 4]].forEach(q => { c.beginPath(); c.arc(q[0], q[1], q[2], 0, 7); c.fill(); });
+    c.fillStyle = '#c9806e'; c.beginPath(); c.ellipse(10, 11, 4.5, 1.8, 0, 0, 7); c.fill();
+    c.fillStyle = shade(who.skin, 0.88); c.beginPath(); c.arc(-9, 1, 3.6, 0, 7); c.fill();
+    c.fillStyle = who.hair; c.fillRect(3, -8, 11, 3);
+  }
+  function head(c, who, sw, shut) {
+    c.fillStyle = c.strokeStyle = who.hair; c.lineCap = 'round';
+    if (who.style === 'braid') { c.lineWidth = 9; c.beginPath(); c.moveTo(-12, -4); c.quadraticCurveTo(-28, 12, -24 + sw, 38); c.stroke(); }
+    c.fillStyle = who.skin; c.fillRect(-6, 8, 12, 14);
+    c.beginPath(); c.ellipse(1, 0, 15, 17, 0, 0, 7); c.fill();
+    c.fillStyle = who.hair;
+    if (who.style === 'spike') { c.beginPath(); c.moveTo(-17, 6);
+      [[-25, -6], [-17, -8], [-20, -22], [-9, -16], [-5, -30], [3, -17], [13, -27], [13, -12], [17, -7]].forEach(q => c.lineTo(q[0], q[1]));
+      c.lineTo(-6, -5); c.fill();
+    } else if (who.style === 'curly') curly(c, who); else { c.beginPath(); c.arc(0, -3, 17, Math.PI * 0.86, Math.PI * 1.93); c.quadraticCurveTo(0, -9, -8, 4); c.fill(); }
+    if (who.style === 'beard') { c.beginPath(); c.moveTo(-7, 4); c.lineTo(16, 5); c.quadraticCurveTo(17, 20, 7, 27); c.quadraticCurveTo(-7, 20, -7, 4); c.fill(); }
+    c.fillStyle = '#1b1a24';
+    if (shut) c.fillRect(5, -1, 7, 2); else { c.beginPath(); c.arc(9, -1, 2.2, 0, 7); c.fill(); c.fillRect(5, -7, 8, 2); }
+  }
   function fighter(c, f, who, view, clock) {
     const p = view.pose, L = 46, reach = i => Math.cos(p[i] * R) * L + Math.cos(p[i + 1] * R) * L;
     const lying = f.act === 'down' || f.act === 'stun' && p[0] < -50;
@@ -76,19 +103,7 @@
     const [hx, hy0] = pt(p[0] * 0.8, 80), hy = -hy0;
     c.save(); c.translate(hx, hy); c.rotate(p[0] * 0.8 * R);
     const sw = Math.sin(clock * 0.1) * 3 - f.vx * f.face * 1.5;
-    c.fillStyle = c.strokeStyle = who.hair; c.lineCap = 'round';
-    if (who.style === 'braid') { c.lineWidth = 9; c.beginPath(); c.moveTo(-12, -4); c.quadraticCurveTo(-28, 12, -24 + sw, 38); c.stroke(); }
-    if (who.style === 'bun') { c.beginPath(); c.arc(-13, -15, 8, 0, 7); c.fill(); }
-    c.fillStyle = who.skin; c.fillRect(-6, 8, 12, 14);
-    c.beginPath(); c.ellipse(1, 0, 15, 17, 0, 0, 7); c.fill();
-    c.fillStyle = who.hair;
-    if (who.style === 'spike') { c.beginPath(); c.moveTo(-17, 6);
-      [[-25, -6], [-17, -8], [-20, -22], [-9, -16], [-5, -30], [3, -17], [13, -27], [13, -12], [17, -7]].forEach(q => c.lineTo(q[0], q[1]));
-      c.lineTo(-6, -5); c.fill();
-    } else { c.beginPath(); c.arc(0, -3, 17, Math.PI * 0.86, Math.PI * 1.93); c.quadraticCurveTo(0, -9, -8, 4); c.fill(); }
-    if (who.style === 'beard') { c.beginPath(); c.moveTo(-7, 4); c.lineTo(16, 5); c.quadraticCurveTo(17, 20, 7, 27); c.quadraticCurveTo(-7, 20, -7, 4); c.fill(); }
-    c.fillStyle = '#1b1a24';
-    if (f.act === 'down') c.fillRect(5, -1, 7, 2); else { c.beginPath(); c.arc(9, -1, 2.2, 0, 7); c.fill(); c.fillRect(5, -7, 8, 2); }
+    head(c, who, sw, f.act === 'down');
     c.restore();
     // veste
     const nx = Math.cos(p[0] * R), ny = Math.sin(p[0] * R);
@@ -154,5 +169,5 @@
     c.fillStyle = 'rgba(20,40,63,.2)'; c.beginPath(); c.moveTo(90, 426); c.lineTo(870, 426); c.lineTo(930, 508); c.lineTo(30, 508); c.fill();
     return cv;
   }
-  root.Art = { CAST, FLOOR, target, fighter, owl, scene, P };
+  root.Art = { CAST, FLOOR, target, fighter, head, owl, scene, P };
 })(this);

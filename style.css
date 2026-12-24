@@ -17,12 +17,28 @@ button:hover{background:#35608c}
 button.big{background:#ffb04a;color:#14283f}button.big:hover{background:#ffc67a}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #mute{position:absolute;right:1%;bottom:1.5%;font-size:.8rem;padding:.4em .7em;background:#14283fcc;z-index:2}
-table{margin:0 auto .6rem;border-collapse:collapse;font-size:clamp(.75rem,1.9cqw,1rem)}
-td,th{padding:.2em .9em;text-align:left}tbody tr{border-top:1px solid #35557a}
-#help ul{text-align:left;margin:0 0 .8rem;padding-left:1.2rem;font-size:clamp(.75rem,1.8cqw,.95rem);line-height:1.4}
 #pad{position:absolute;inset:auto 0 0;height:44%;pointer-events:none}
 #pad button{position:absolute;pointer-events:auto;touch-action:none;background:#14283f99;padding:0;font-size:clamp(.6rem,1.7cqw,1rem);width:10cqw;height:8cqw}
 #pad button.on{background:#ffb04a;color:#14283f}
 .dpad [data-k=u]{left:12cqw;bottom:16cqw}.dpad [data-k=l]{left:1.5cqw;bottom:8.5cqw}
 .dpad [data-k=r]{left:22.5cqw;bottom:8.5cqw}.dpad [data-k=d]{left:12cqw;bottom:1cqw}
 .act [data-k=p]{right:23cqw;bottom:5cqw}.act [data-k=k]{right:12cqw;bottom:8cqw}.act [data-k=b]{right:1.5cqw;bottom:12cqw}
+kbd{display:inline-block;min-width:1.9em;padding:.18em .45em;border-radius:.3em;background:#f4ead8;color:#14283f;font:700 1em/1.25 "Trebuchet MS",Verdana,sans-serif;text-align:center;box-shadow:0 .16em 0 #b7a88c}
+kbd.word{background:#bcd3e6;box-shadow:0 .16em 0 #7d9ab3}
+.combo{display:inline-flex;gap:.3em;align-items:center}.combo i{font-style:normal;font-size:.85em}
+.keys{position:absolute;top:33%;left:1.8%;width:29cqw;background:#14283fe0;border-radius:.5rem;padding:1.1cqw 1.3cqw;font-size:clamp(.5rem,1.4cqw,1.05rem);text-align:left;text-shadow:none}
+#k2{left:auto;right:1.8%}
+.keys h3{margin:0 0 .5em;font-size:1.25em;color:#ffc163}
+.kr{display:grid;grid-template-columns:8.6em 1fr auto;gap:.5em;align-items:center;margin:.42em 0}.kr b{color:#ffc163}
+#help{width:96%;padding:1.6cqw}#help h2{margin-bottom:.3em}#help p{margin:.7em 0;font-size:clamp(.65rem,1.5cqw,1rem)}
+#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:.8cqw;font-size:clamp(.55rem,1.35cqw,.95rem)}
+.card{background:#28486b;border-radius:.4rem;padding:.6cqw;display:flex;flex-direction:column;align-items:center;gap:.35em}
+.card canvas{width:auto;height:10cqw}.kr2{display:flex;gap:.6em;align-items:center}
+#tuto{width:97%;display:grid;grid-template-columns:1.15fr 1fr;gap:2cqw;align-items:center;text-align:left;padding:1.8cqw}
+.cams{position:relative}#tCam{border-radius:.4rem;height:auto}#tDemo{position:absolute;right:0;top:0;width:29%;height:auto;background:#28486bdd;border-radius:.4rem}
+#tuto h2{font-size:clamp(1.2rem,4.4cqw,2.6rem);margin:.1em 0 .3em}#tuto p{margin:.4em 0;font-size:clamp(.8rem,2.1cqw,1.35rem);line-height:1.35}
+#tMsg{color:#ffc163;font-weight:700;min-height:1.4em}#tuto .row{justify-content:flex-start;margin:.8em 0}
+#live{position:absolute;left:2.4%;top:17.5%;width:17cqw}#live canvas{height:auto;border-radius:.3rem}#recal{font-size:clamp(.55rem,1.3cqw,.85rem);padding:.35em .7em}
+#help{overflow-x:hidden}#help button{padding:.45em 1.1em}
+.touch #menu{padding-top:2%}.touch .sub{display:none}.touch h1{font-size:7cqw}.touch #menu .row{flex-wrap:nowrap}.touch #menu .row button{font-size:2.1cqw}
+.touch .keys{top:24%;width:33cqw;font-size:1.45cqw}.touch .kr{grid-template-columns:11.5em 1fr auto;margin:.3em 0}
