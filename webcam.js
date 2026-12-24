@@ -27,7 +27,7 @@
   };
   cam.stop = function () { token++; cam.on = false; cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; lm = null; };
   cam.feed = function (points, world, t, aspect) {
-    lm = points; const o = cam.last = motion.feed(points, world, t, aspect);
+    lm = points; track(world, t); const o = cam.last = motion.feed(points, world, t, aspect);
     o.events.forEach(e => { if (e !== 'calibrated') cam.pulse[e] = t; });
     if (cam.listener) cam.listener(o, t);
   };
@@ -40,10 +40,21 @@
   // true si le joueur est calibré et visible
   cam.ready = () => !!motion.base && performance.now() - motion.seen < 1200;
   let hold = {};
-  cam.input = function (face) {
+  // bras réels du joueur, relatifs à l'épaule, pour la vue 1re personne : x à droite, y en haut, z vers l'avant
+  let arms = null, armsT = 0;
+  function track(world, t) {
+    if (!world) return;
+    const rel = (a, b) => [(world[b].x - world[a].x) * -105, (world[b].y - world[a].y) * -105, (world[b].z - world[a].z) * -105];
+    const now = [[11, 13, 15], [12, 14, 16]].map(([s, e, w]) => [rel(s, e), rel(s, w)]);
+    arms = arms && t - armsT < 500 ? arms.map((A, i) => A.map((q, j) => q.map((v, n) => v * 0.45 + now[i][j][n] * 0.55))) : now; armsT = t;
+  }
+  cam.arms = () => performance.now() - armsT < 500 ? arms : null;
+  // depth : vue 1re personne, on avance vers l'écran au lieu de se déplacer de côté
+  cam.input = function (face, depth) {
     const t = performance.now(), o = cam.last, P = cam.pulse, fwd = face > 0 ? 'r' : 'l';
     const take = k => { const v = P[k] && t - P[k] < 250; P[k] = 0; return v ? 1 : 0; };
-    const i = { l: o.l, r: o.r, u: 0, d: o.d, b: o.b, pp: take('punch'), kp: 0 };
+    const go = depth ? { [fwd]: o.near, [face > 0 ? 'l' : 'r']: o.far } : o;
+    const i = { l: go.l, r: go.r, u: 0, d: o.d, b: o.b, pp: take('punch'), kp: 0 };
     if (take('jump')) i.u = 1;
     if (take('kick')) { i.kp = 1; hold = { t: t + 180, dir: null }; }
     if (take('high')) { i.kp = 1; hold = { t: t + 180, dir: fwd }; }

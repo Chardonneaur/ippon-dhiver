@@ -10,6 +10,8 @@
     sweep: { s: 14, a: 4, r: 23, range: 122, pts: 1, lvl: 'low', name: 'Balayage' },
     air:   { s: 6, a: 18, r: 99, range: 98, pts: 3, lvl: 'high', name: 'Pied sauté' }
   };
+  // salut d'ouverture, puis fête du vainqueur et salut final (en pas de 1/60 s)
+  const SALUTE = { from: 34, to: 98, end: 145 }, PARTY = { bow: 235, up: 300, end: 350 };
   const GRADE = { 1: 'YUKO', 2: 'WAZA-ARI', 3: 'IPPON' };
 
   function fighter(x, face) {
@@ -17,7 +19,7 @@
       guard: 60, bufP: 0, bufK: 0, extra: 0, mem: {} };
   }
   function create(level) {
-    const g = { f: [fighter(350, 1), fighter(610, -1)], phase: 'intro', t: 0, time: ROUND,
+    const g = { f: [fighter(350, 1), fighter(610, -1)], phase: 'salute', t: 0, time: ROUND,
       golden: false, events: [], last: null, winner: -1, level: level || 0 };
     return g;
   }
@@ -92,19 +94,32 @@
   }
   function finish(g) {
     g.winner = decide(g); g.phase = 'over'; g.t = 0;
-    set(g.f[g.winner], 'win'); g.events.push('end');
+    g.f.forEach((f, i) => { f.vx = 0; f.face = g.f[1 - i].x >= f.x ? 1 : -1; set(f, i === g.winner ? 'win' : 'lose'); });
+    g.events.push('end');
   }
 
   function step(g, inputs) {
     g.events = []; g.t++;
     const [a, b] = g.f;
+    if (g.phase === 'salute') { // salut mutuel, une seule fois par combat
+      a.t++; b.t++;
+      if (g.t === SALUTE.from) g.events.push('rei');
+      if (g.t >= SALUTE.end) { g.phase = 'intro'; g.t = 0; }
+      return g;
+    }
     if (g.phase === 'intro') {
       a.t++; b.t++;
       if (g.t === 50) g.events.push('hajime');
       if (g.t >= 70) { g.phase = 'fight'; g.t = 0; }
       return g;
     }
-    if (g.phase === 'over') { physics(a); physics(b); return g; }
+    if (g.phase === 'over') {
+      physics(a); physics(b);
+      const w = g.f[g.winner], s = a.x <= b.x ? 1 : -1;
+      if (Math.abs(a.x - b.x) < 170) { a.x = Math.max(MINX, a.x - s * 1.5); b.x = Math.min(MAXX, Math.max(MINX, b.x + s * 1.5)); a.x = Math.min(MAXX, a.x); }
+      w.y = w.t > 14 && w.t < 146 ? Math.abs(Math.sin((w.t - 14) * Math.PI / 33)) * 30 : 0; // sauts de joie
+      return g;
+    }
     if (g.phase === 'point') {
       physics(a); physics(b);
       if (g.t >= 165) {
@@ -177,6 +192,6 @@
     else if (m.plan === 'airkick' && f.act === 'jump' && f.t > 9 && dist < 140) out.kp = 1;
     return out;
   }
-  const api = { create, step, ai, MOVES, TARGET, W };
+  const api = { create, step, ai, MOVES, TARGET, SALUTE, PARTY, W };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);

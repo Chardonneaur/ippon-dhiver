@@ -8,10 +8,10 @@
   }
   class Motion {
     constructor() { this.reset(); }
-    reset() { this.base = null; this.still = 0; this.sm = null; this.arms = [{}, {}]; this.leg = {}; this.air = false; this.seen = 0; this.last = 0; }
-    // renvoie { ok, full, progress, l, r, d, b, events }
+    reset() { this.base = null; this.still = 0; this.sm = null; this.arms = [{}, {}]; this.leg = {}; this.air = false; this.seen = 0; this.last = 0; this.size = 1; this.legT = -1e9; this.arm = 0; this.foot = 0; }
+    // renvoie { ok, full, progress, l, r, near, far, d, b, events } ; near/far : pas vers la caméra ou en arrière
     feed(lm, world, t, aspect) {
-      const out = { ok: false, full: false, progress: 0, l: 0, r: 0, d: 0, b: 0, events: [] };
+      const out = { ok: false, full: false, progress: 0, l: 0, r: 0, near: 0, far: 0, d: 0, b: 0, events: [] };
       if (!lm) { this.still = 0; return out; }
       const dt = Math.min(200, t - this.last); this.last = t;
       const vis = i => (lm[i].visibility === undefined || lm[i].visibility > 0.5) && lm[i].x > -0.03 && lm[i].x < 1.03 && lm[i].y > -0.05 && lm[i].y < 1.03;
@@ -34,7 +34,7 @@
       const B = this.base, T = B.T;
       // jambes
       const lift = out.full || vis(27) || vis(28) ? Math.abs(p[27].y - p[28].y) / T : 0, L = this.leg;
-      if (!L.on && lift > 0.35) { L.on = true; L.t = t; L.max = lift; L.done = false; }
+      if (!L.on && lift > 0.35) { L.on = true; L.t = t; L.max = lift; L.done = false; this.foot = p[27].y < p[28].y ? 0 : 1; }
       if (L.on) {
         L.max = Math.max(L.max, lift);
         if (!L.done && lift > 0.95) { L.done = true; out.events.push('high'); }
@@ -48,7 +48,7 @@
         const level = Math.abs(p[w].y - p[s].y) < T * 0.42, up = dist(p[s], p[e]);
         const toCam = up < T * 0.26 && dist(p[s], p[w]) < T * 0.4;
         const straight = level && (a > 146 || toCam);
-        if (straight && A.ready) { A.ready = false; out.events.push('punch'); }
+        if (straight && A.ready) { A.ready = false; this.arm = i; out.events.push('punch'); }
         if (!level || a < 118 && up > T * 0.32) A.ready = true;
         ext = ext || straight;
       });
@@ -63,6 +63,10 @@
         this.air = up || this.air && drop < -0.08;
         if (Math.abs(drop) < 0.12) { B.sy += (sh.y - B.sy) * 0.01; B.ay += (ank.y - B.ay) * 0.01; }
       }
+      // pas vers l'écran ou en arrière : le buste grandit ou rétrécit (ignoré jambe levée ou genoux pliés)
+      this.size += (dist(sh, hip) / T - this.size) * 0.35;
+      if (L.on) this.legT = t;
+      if (!this.air && !out.d && drop < 0.24 && t - this.legT > 350) { out.near = this.size > 1.13 ? 1 : 0; out.far = this.size < 0.89 ? 1 : 0; }
       const off = (hip.x - B.cx) / T;
       out.r = off > 0.42 ? 1 : 0; out.l = off < -0.42 ? 1 : 0;
       return out;
