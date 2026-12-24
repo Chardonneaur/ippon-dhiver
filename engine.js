@@ -107,7 +107,7 @@
     if (g.phase === 'over') { physics(a); physics(b); return g; }
     if (g.phase === 'point') {
       physics(a); physics(b);
-      if (g.t >= 130) {
+      if (g.t >= 165) {
         if (g.golden || a.score >= TARGET || b.score >= TARGET) finish(g); else reset(g);
       }
       return g;

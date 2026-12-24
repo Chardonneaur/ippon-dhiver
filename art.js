@@ -133,6 +133,29 @@
     c.fillStyle = '#ffb04a'; c.beginPath(); c.moveTo(-4, -11); c.lineTo(4, -11); c.lineTo(0, -2); c.fill();
     c.fillStyle = '#c9493f'; c.fillRect(-23, 3, 46, 9); c.fillRect(8, 8, 9, 24); c.restore();
   }
+  // Public : des villageois emmitouflés, de part et d'autre de la chouette. lv : enthousiasme de 0 à 1.
+  const COATS = ['#a8483f', '#d08a3a', '#3f6f8f', '#6d5a8c', '#4f7a5a', '#8a5a48', '#c2a15a', '#39506e'], SKINS = ['#efc6a2', '#c98e66', '#8d5a3c', '#e0ab84'];
+  const FOLK = Array.from({ length: 24 }, (_, i) => ({ x: i < 12 ? 22 + i * 34 : 564 + (i - 12) * 34, y: i % 2 ? 424 : 412, h: 52 + (i * 37 % 17), p: i * 2.4, i })).sort((a, b) => a.y - b.y);
+  function crowd(c, clock, lv, flag) {
+    FOLK.forEach(q => {
+      const i = q.i, hop = Math.abs(Math.sin(clock * 0.13 + q.p)) * 15 * lv + Math.sin(clock * 0.04 + q.p) * 1.2, y = q.y - hop, top = y - q.h, coat = COATS[i * 5 % 8], hat = COATS[(i * 3 + 2) % 8], up = lv > 0.25 && (i % 3 || lv > 0.7);
+      c.fillStyle = 'rgba(12,22,40,.22)'; c.beginPath(); c.ellipse(q.x, q.y + 2, 15, 4, 0, 0, 7); c.fill();
+      c.strokeStyle = shade(coat, 0.75); c.lineWidth = 8; c.lineCap = 'round';
+      [-1, 1].forEach(s => { const w = Math.sin(clock * 0.3 + q.p + s) * 5; c.beginPath(); c.moveTo(q.x + s * 10, top + 26); if (up) c.lineTo(q.x + s * (17 + w * 0.6), top - 8 + w); else c.lineTo(q.x + s * 14, top + 44); c.stroke(); });
+      if (i % 4 === 1) { const h = up ? top - 10 : top + 38; c.fillStyle = '#4b3527'; c.fillRect(q.x + 16, h - 32, 3, 34); c.fillStyle = flag; c.beginPath(); c.moveTo(q.x + 19, h - 32); c.lineTo(q.x + 41, h - 24 + Math.sin(clock * 0.2 + i) * 3); c.lineTo(q.x + 19, h - 15); c.fill(); }
+      c.fillStyle = coat; c.beginPath(); c.moveTo(q.x - 10, top + 20); c.lineTo(q.x + 10, top + 20); c.lineTo(q.x + 16, y); c.lineTo(q.x - 16, y); c.fill();
+      c.fillStyle = SKINS[i * 7 % 4]; c.beginPath(); c.arc(q.x, top + 10, 11, 0, 7); c.fill();
+      c.fillStyle = hat; c.beginPath(); c.arc(q.x, top + 7, 12, Math.PI, 0); c.fill(); if (i % 2) { c.beginPath(); c.arc(q.x, top - 6, 4.5, 0, 7); c.fill(); }
+      c.fillRect(q.x - 10, top + 19, 20, 6);
+      c.fillStyle = '#22202c'; c.fillRect(q.x - 5, top + 9, 2.5, 3); c.fillRect(q.x + 3, top + 9, 2.5, 3);
+      if (lv > 0.25) { c.beginPath(); c.arc(q.x, top + 15, 2 + lv * 1.5, 0, 7); c.fill(); }
+    });
+  }
+  function bubble(c, x, y, txt, side) {
+    c.font = '700 21px "Trebuchet MS", Verdana, sans-serif'; c.textAlign = 'center'; const w = Math.min(560, c.measureText(txt).width) + 30, cx = Math.max(w / 2 + 12, Math.min(948 - w / 2, x - side * 40));
+    c.fillStyle = '#fff6e4'; c.beginPath(); c.roundRect(cx - w / 2, y - 38, w, 38, 10); c.moveTo(x - 9, y - 1); c.lineTo(x + 9, y - 1); c.lineTo(x + side * 4, y + 14); c.fill();
+    c.fillStyle = '#14283f'; c.fillText(txt, cx, y - 12, 560);
+  }
   function scene(n) {
     const cv = document.createElement('canvas'); cv.width = 960; cv.height = 540;
     const c = cv.getContext('2d'); let s = 11 + n * 97; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -169,5 +192,5 @@
     c.fillStyle = 'rgba(20,40,63,.2)'; c.beginPath(); c.moveTo(90, 426); c.lineTo(870, 426); c.lineTo(930, 508); c.lineTo(30, 508); c.fill();
     return cv;
   }
-  root.Art = { CAST, FLOOR, target, fighter, head, owl, scene, P };
+  root.Art = { CAST, FLOOR, target, fighter, head, owl, crowd, bubble, scene, P };
 })(this);
