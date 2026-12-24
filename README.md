@@ -23,4 +23,4 @@ Les combattants se saluent avant le combat, et le vainqueur fête sa victoire. U
 
 Facultatif : poings, pieds, garde, pas de côté, accroupi et saut se font pour de vrai, après un court tutoriel. En 1re personne, on avance d'un pas vers l'écran, on recule d'un pas en arrière, et les poings à l'écran suivent vos bras. Il faut 2 à 3 mètres de recul. L'image est analysée dans le navigateur : rien n'est envoyé ni enregistré.
 
-HTML, canvas et Web Audio. Personnages, répliques, décors, voix et musique originaux. La détection de posture utilise [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Google, licence Apache 2.0), hébergé dans `vendor/mediapipe`.
+HTML, canvas et Web Audio. Personnages, répliques, décors et musique originaux. Les voix sont des enregistrements de synthèse ([sources et licences](voix/LICENCE.md)). La détection de posture utilise [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Google, licence Apache 2.0), hébergé dans `vendor/mediapipe`.

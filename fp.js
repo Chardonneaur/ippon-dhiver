@@ -4,7 +4,7 @@
   const R = Math.PI / 180, F = 480, BACK = 70, NEAR = 14, { shade } = Art;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sin = a => Math.sin(a * R), cos = a => Math.cos(a * R);
   let yaw = 0, H = 225, roll = 0, C = { x: 0, y: 170, z: 0 };
-  const hipOf = p => Math.max((cos(p[5]) + cos(p[6])) * 46, (cos(p[7]) + cos(p[8])) * 46, 14) + 6;
+  const hipOf = p => Art.rig(p).hip;
 
   // une fois par pas de jeu : orientation et inclinaison du regard
   function tick(g, views, snap) {
@@ -56,12 +56,29 @@
     c.fillStyle = col; c.beginPath(); c.moveTo(a[0] + nx * ra, a[1] + ny * ra); c.lineTo(b[0] + nx * rb, b[1] + ny * rb); c.lineTo(b[0] - nx * rb, b[1] - ny * rb); c.lineTo(a[0] - nx * ra, a[1] - ny * ra); c.fill();
     c.beginPath(); c.arc(a[0], a[1], ra, 0, 7); c.fill(); c.beginPath(); c.arc(b[0], b[1], rb, 0, 7); c.fill();
   }
+  // poing vu de face (adversaire) ou de dos (joueur) : phalanges, doigts, pouce
+  function fist(c, e, skin, mine, side) {
+    const line = shade(skin, 0.6); c.save(); c.translate(e[0], e[1]); c.scale(e[2] * (side || 1), e[2]); c.lineJoin = c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-8, 6); c.lineTo(-8.5, -3); for (let i = 0; i < 4; i++) { const x = -8.5 + i * 4.25; c.quadraticCurveTo(x + 2.1, mine ? -10 : -8.5, x + 4.25, i === 3 ? -3 : -5.5); } c.lineTo(8, 5); c.quadraticCurveTo(6, 8.5, 0, 8.5); c.quadraticCurveTo(-6, 8.5, -8, 6); c.closePath();
+    c.fillStyle = skin; c.fill(); c.strokeStyle = line; c.lineWidth = 1.2; c.stroke(); c.lineWidth = 0.9; c.beginPath();
+    [-4.25, 0, 4.25].forEach(x => { c.moveTo(x, -5.2); c.lineTo(x, mine ? -2.5 : 1.5); }); c.stroke();
+    if (mine) { c.beginPath(); c.moveTo(-8.3, 0); c.quadraticCurveTo(-11.5, 1, -8, 6.5); c.fillStyle = skin; c.fill(); c.stroke(); }
+    else { c.beginPath(); c.roundRect(-7, 1.8, 11.5, 4.6, 2.3); c.fillStyle = skin; c.fill(); c.stroke(); }
+    c.restore();
+  }
+  // pied : du talon aux orteils ; plante visible quand il arrive vers nous
+  function footAt(c, heel, toe, skin, sole) {
+    cap(c, heel, 6.8 * heel[2], toe, 7.4 * toe[2], shade(skin, 0.6)); cap(c, heel, 5.8 * heel[2], toe, 6.4 * toe[2], sole ? shade(skin, 1.06) : skin);
+    const dx = toe[0] - heel[0], dy = toe[1] - heel[1], a = sole ? Math.atan2(dy, dx) + Math.PI / 2 : 0;
+    c.save(); c.translate(toe[0], toe[1]); c.rotate(a); c.scale(toe[2], toe[2]); c.fillStyle = skin; c.strokeStyle = shade(skin, 0.6); c.lineWidth = 0.8;
+    [-5, -2, 0.8, 3.4, 5.6].forEach((x, i) => { c.beginPath(); c.arc(x, (sole ? -5 : 4) + Math.abs(x) * (sole ? 0.35 : -0.25), 2.3 - i * 0.22, 0, 7); c.fill(); c.stroke(); }); c.restore();
+  }
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   // membre : articulation, coude ou genou, main ou cheville (points écran) ; contour pour rester lisible devant la veste
-  function limb(c, a, b, e, r1, r2, cloth, skin, q, glow) {
-    const m = mix(b, e, q), line = shade(cloth, 0.55), w = 1.3;
+  function limb(c, a, b, e, r1, r2, cloth, skin, q, glow, sole) {
+    const m = mix(b, e, q), line = shade(cloth, 0.62), w = 1.1;
     if (glow) { const g = c.createRadialGradient(e[0], e[1], 0, e[0], e[1], 26 * e[2]); g.addColorStop(0, 'rgba(255,190,80,.95)'); g.addColorStop(1, 'rgba(255,150,40,0)'); c.fillStyle = g; c.beginPath(); c.arc(e[0], e[1], 26 * e[2], 0, 7); c.fill(); }
-    const hand = () => { cap(c, m, 5.5 * m[2], e, 5.5 * e[2], shade(skin, 0.9)); c.fillStyle = shade(skin, 0.6); c.beginPath(); c.arc(e[0], e[1], 10 * e[2], 0, 7); c.fill(); c.fillStyle = skin; c.beginPath(); c.arc(e[0], e[1], 9 * e[2], 0, 7); c.fill(); };
+    const hand = () => { cap(c, m, 5.5 * m[2], e, 5.5 * e[2], shade(skin, 0.9)); if (!sole) fist(c, e, skin); };
     const cloths = () => { cap(c, a, (r1 + w) * a[2], b, (r1 + w) * b[2], line); cap(c, b, (r1 + w) * b[2], m, (r2 + w) * m[2], line); cap(c, a, r1 * a[2], b, r1 * b[2], cloth); cap(c, b, r1 * b[2], m, r2 * m[2], cloth); };
     if (e[3] < b[3]) { cloths(); hand(); } else { hand(); cloths(); }
   }
@@ -94,23 +111,24 @@
   // l'adversaire, reconstruit en volume à partir de la même pose que la vue de côté
   function rival(c, f, who, p) {
     const hip = hipOf(p) + f.y, at = (fwd, up, side) => project(f.x + f.face * fwd, up, f.face * side), m = Engine.MOVES[f.act], warn = m && f.t < m.s + m.a;
-    const s0 = project(f.x, 0, 0); if (s0[3] < 24) return;
+    const lying = Math.abs(p[0]) > 60, s0 = project(f.x, 0, 0); if (s0[3] < 24) return;
     c.fillStyle = 'rgba(12,22,40,.3)'; c.beginPath(); c.ellipse(s0[0], s0[1], 34 * s0[2], 9 * s0[2], 0, 0, 7); c.fill();
-    const tx = v => sin(p[0]) * 54 * v, ty = v => hip + cos(p[0]) * 54 * v, parts = [];
+    const tx = v => sin(p[0]) * 54 * v, ty = v => hip + cos(p[0]) * 54 * v, parts = [], feet = Art.rig(p, f.y > 4).feet, T = (v, s) => at(tx(v), ty(v), s), mid = T(0.5, 0);
     const add = (pts, draw) => parts.push({ z: pts.reduce((a, q) => a + q[3], 0) / pts.length, draw });
-    [[5, -1], [7, 1]].forEach(([j, s]) => { // jambes
-      const up = p[j] > 60 && p[j + 1] > 40, kx = sin(p[j]) * 46, ky = hip - cos(p[j]) * 46;
-      const a = at(0, hip, s * 9), b = at(kx, ky, s * (up ? 9 : 14)), fx = kx + sin(p[j + 1]) * 46, fy = ky - cos(p[j + 1]) * 46, e = at(fx, fy, s * (up ? 3 : 13)), toe = at(fx + sin(p[j + 1] + 82) * 14, fy - cos(p[j + 1] + 82) * 14, s * (up ? 3 : 16));
-      add([a, b, e], () => { cap(c, e, 6 * e[2], toe, 5.5 * toe[2], shade(who.skin, 0.88)); limb(c, a, b, e, 11.5, 12.5, j === 5 ? who.pants : shade(who.pants, 0.82), who.skin, 0.78, warn && j === 5 && !['punch', 'low'].includes(f.act)); });
+    [[5, -1], [7, 1]].forEach(([j, s], n) => { // jambes : sous la veste, sauf cuisse levée vers nous
+      const up = clamp((p[j] - 55) / 30, 0, 1), kx = sin(p[j]) * 46, ky = hip - cos(p[j]) * 46, fx = kx + sin(p[j + 1]) * 46, fy = ky - cos(p[j + 1]) * 46, ft = feet[n], kick = p[j + 1] > 40 && Math.abs(p[0]) < 60;
+      const a = at(0, hip, s * 9), b = at(kx, ky, s * (15 - up * 2)), e = at(fx, fy, s * (kick ? 5 : 14)), heel = at(fx - sin(ft) * 4, fy - 3 + cos(ft) * 4, s * (kick ? 5 : 14)), toe = at(fx + sin(ft) * 14, fy - 3 - cos(ft) * 14, s * (kick ? 6 : 17));
+      const leg = () => limb(c, a, b, e, 10.5, 12, j === 5 ? who.pants : shade(who.pants, 0.84), who.skin, 0.84, warn && j === 5 && !['punch', 'low'].includes(f.act), true), foot = () => footAt(c, heel, toe, j === 5 ? who.skin : shade(who.skin, 0.9), kick);
+      const draw = () => { if (e[3] < b[3]) { leg(); foot(); } else { foot(); leg(); } };
+      parts.push({ z: p[j] > 64 && kick || lying ? (b[3] + e[3]) / 2 : mid[3] + 30 + a[3] / 1000 + (j === 5 ? 0 : 1), draw });
     });
     [[1, -1], [3, 1]].forEach(([j, s]) => { // bras
       const hit = warn && j === 3 && ['punch', 'low'].includes(f.act), ex = tx(0.92) + sin(p[j]) * 31, ey = ty(0.92) - cos(p[j]) * 31;
-      const a = at(tx(0.92), ty(0.92), s * 19), b = at(ex, ey, s * 25), e = at(ex + sin(p[j + 1]) * 31, ey - cos(p[j + 1]) * 31, s * (hit ? 3 : 14));
-      add([a, b, e, e], () => limb(c, a, b, e, 9, 10.5, j === 1 ? who.gi : shade(who.gi, 0.86), who.skin, 0.6, hit));
+      const a = at(tx(0.92), ty(0.92), s * 19), b = at(ex, ey, s * 25), e = at(ex + sin(p[j + 1]) * 31, ey - cos(p[j + 1]) * 31, s * (hit ? 3 : f.act === 'block' ? 19 : 13 + 11 * clamp((cos(p[j]) - 0.85) * 8, 0, 1) * (p[j + 1] < 60 ? 1 : 0)));
+      add([a, b, e, e], () => limb(c, a, b, e, 8.5, 10, j === 1 ? who.gi : shade(who.gi, 0.88), who.skin, 0.64, hit));
     });
-    const T = (v, s) => at(tx(v), ty(v), s), mid = T(0.5, 0);
     parts.push({ z: mid[3], draw() { // veste
-      const line = shade(who.gi, 0.6), body = (w, col) => { const L = [T(0, -10), T(1, -14)], Q = [T(0, 10), T(1, 14)]; cap(c, L[0], (9 + w) * L[0][2], L[1], (8 + w) * L[1][2], col); cap(c, Q[0], (9 + w) * Q[0][2], Q[1], (8 + w) * Q[1][2], col); c.beginPath(); [L[0], L[1], Q[1], Q[0]].forEach(q => c.lineTo(q[0], q[1])); c.fill(); };
+      const line = shade(who.gi, 0.6), body = (w, col) => { const L = [T(-0.12, -11), T(0.95, -13)], Q = [T(-0.12, 11), T(0.95, 13)]; cap(c, L[0], (9 + w) * L[0][2], L[1], (8 + w) * L[1][2], col); cap(c, Q[0], (9 + w) * Q[0][2], Q[1], (8 + w) * Q[1][2], col); c.beginPath(); [L[0], L[1], Q[1], Q[0]].forEach(q => c.lineTo(q[0], q[1])); c.fill(); };
       body(1.4, line); body(0, who.gi); if (f.face * Math.cos(yaw) > 0) return;
       const n = [T(1.13, -7), T(1.13, 7), T(0.62, 0)]; c.fillStyle = who.skin; c.beginPath(); n.forEach(q => c.lineTo(q[0], q[1])); c.fill();
       c.strokeStyle = line; c.lineWidth = 3 * mid[2]; c.lineCap = 'round'; const w = T(0.18, 9), w2 = T(0.18, -9); c.beginPath(); c.moveTo(n[0][0], n[0][1]); c.lineTo(w[0], w[1]); c.moveTo(n[1][0], n[1][1]); c.lineTo((w2[0] + n[2][0]) / 2, (w2[1] + n[2][1]) / 2); c.stroke();
@@ -118,7 +136,7 @@
       const l = T(0.1, -18), r = T(0.1, 18), k = T(0.1, 0), s = k[2]; c.strokeStyle = who.belt; c.lineCap = 'butt'; c.lineWidth = 8 * s; c.beginPath(); c.moveTo(l[0], l[1]); c.lineTo(r[0], r[1]); c.stroke();
       c.lineWidth = 5 * s; c.beginPath(); c.moveTo(k[0], k[1]); c.lineTo(k[0] + 8 * s, k[1] + 22 * s); c.moveTo(k[0], k[1]); c.lineTo(k[0] - 7 * s, k[1] + 19 * s); c.stroke();
     } });
-    const hd = at(sin(p[0] * 0.8) * 80, hip + cos(p[0] * 0.8) * 80, 0);
+    const hd = at(sin(p[0] * 0.85) * 80, hip + cos(p[0] * 0.85) * 80, 0);
     parts.push({ z: hd[3] - 2, draw() { c.save(); c.translate(hd[0], hd[1]); c.scale(hd[2], hd[2]); face(c, who, ['down', 'stun'].includes(f.act) ? 'hurt' : f.act === 'win' ? 'glad' : m ? 'fierce' : p[0] > 30 && f.act !== 'crouch' && f.act !== 'low' ? 'bow' : '', f.face * Math.cos(yaw) > 0); c.restore(); } });
     parts.sort((a, b) => b.z - a.z).forEach(q => q.draw());
   }
@@ -129,18 +147,17 @@
     if (f.act === 'down') return;
     if (p[5] > 62 && m) {
       const s = flip ? 1 : -1, lift = 34 * clamp((126 - p[5]) / 34, 0, 1) + 34 * clamp((88 - p[5]) / 18, 0, 1), y0 = -80 + lift, ky = y0 - cos(p[5]) * 46, kz = sin(p[5]) * 46, fy = ky - cos(p[6]) * 46, fz = kz + sin(p[6]) * 46;
-      const b = at(s * 9, ky, kz), e = at(s * 4, fy, fz), toe = at(s * 5, fy + 13, fz + 3); limb(c, at(s * 12, y0, 0), b, e, 11, 12, who.pants, who.skin, 0.8); cap(c, e, 7 * e[2], toe, 6 * toe[2], who.skin);
+      const b = at(s * 9, ky, kz), e = at(s * 4, fy, fz), toe = at(s * 5, fy + 13, fz + 3); limb(c, at(s * 12, y0, 0), b, e, 10.5, 12, who.pants, who.skin, 0.84, false, true); footAt(c, e, toe, who.skin);
     }
     [[1, -1], [3, 1]].forEach(([j, s0]) => {
       const s = flip ? -s0 : s0, a = at(s * 20, -27, lean), hit = j === 3 && ['punch', 'low'].includes(f.act), A = arms && !m && arms[s < 0 ? 0 : 1];
       let E, W;
       if (A) { E = [s * 20 + A[0][0], -27 + A[0][1], Math.max(2, A[0][2])]; W = [s * 20 + A[1][0], -27 + A[1][1], Math.max(8, A[1][2])]; }
       else if (f.act === 'win') { const u = Math.sin(f.t * 0.19 + s) * 4; E = [s * 34, -24 + u, 34]; W = [s * 27, 4 + u, 52]; } // poings levés
-      else { E = [s * 27, -27 - cos(p[j]) * 31, lean + sin(p[j]) * 31]; W = [s * (hit ? 5 : 18), E[1] - cos(p[j + 1]) * 31, E[2] + sin(p[j + 1]) * 31]; if (f.act === 'idle' || f.act === 'walk') W[1] += j === 3 ? 13 : 5; }
+      else { E = [s * 27, -27 - cos(p[j]) * 31, lean + sin(p[j]) * 31]; W = [s * (hit ? 5 : 18), E[1] - cos(p[j + 1]) * 31, E[2] + sin(p[j + 1]) * 31]; if (f.act === 'idle' || f.act === 'walk') W[1] -= 8; }
       if (W[2] < 4) return; // bras le long du corps ou levés : hors du champ
       const e = at(...W); if (e[1] - 9 * e[2] > 540) return;
-      limb(c, a, at(...E), e, 9, 10, who.gi, who.skin, 0.6);
-      c.strokeStyle = shade(who.skin, 0.65); c.lineWidth = 1.2 * e[2]; c.lineCap = 'round'; c.beginPath(); [-4, 0, 4].forEach(k => { c.moveTo(e[0] + k * e[2], e[1] - 7 * e[2]); c.lineTo(e[0] + k * e[2], e[1] - 2 * e[2]); }); c.stroke();
+      limb(c, a, at(...E), e, 8.5, 10, who.gi, who.skin, 0.62, false, true); fist(c, e, who.skin, true, -s);
     });
   }
   // o : { g, views, cast, scene, stage, clock, cheer, up, arms, flip, calm }

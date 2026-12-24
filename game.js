@@ -101,44 +101,50 @@
   }
   // ---------- voix et répliques ----------
   const TALK = [
-    { f: 135, vow: 'ia', pitch: 0.95, in: ['Je suis venu de loin pour ça.', 'On se réchauffe un peu ?', 'Prêt quand tu veux.'], pt: ['Et voilà !', 'Celui-là, je l\'ai senti partir.', 'La barbe tient bon !', 'Je commence à m\'amuser.'], ko: ['Ouille, la neige est dure.', 'Bien vu.'], win: 'Merci à tous, quel public !' },
-    { f: 265, vow: 'ie', pitch: 1.7, in: ['Moi, je tape d\'abord !'], pt: ['Ha ! Trop rapide !', 'T\'as vu ça ?'], ko: ['Même pas mal !', 'Hé, j\'étais pas prêt !'], win: 'C\'est moi le meilleur !' },
-    { f: 215, vow: 'ea', pitch: 1.25, in: ['Respire. Après, ce sera trop tard.'], pt: ['Tu t\'es découvert.', 'Patience récompensée.'], ko: ['Intéressant.', 'Je retiens la leçon.'], win: 'Le calme gagne toujours.' },
-    { f: 95, vow: 'oa', pitch: 0.4, in: ['J\'ai fendu dix stères ce matin.'], pt: ['Et une bûche !', 'Ça tombe bien droit.'], ko: ['Solide, le petit gars.', 'Aïe, mon dos.'], win: 'Allez, je paie la soupe.' },
-    { f: 235, vow: 'ai', pitch: 1.4, in: ['Rate un seul coup, pour voir.'], pt: ['Je t\'attendais.', 'Trop lent !'], ko: ['Tu vas le regretter.', 'Pas mal du tout.'], win: 'Reviens l\'hiver prochain.' },
-    { f: 105, vow: 'oe', pitch: 0.6, in: ['Vingt hivers que j\'attends un vrai duel.'], pt: ['Encore un effort.', 'La montagne ne plie pas.'], ko: ['Enfin !', 'Voilà un beau geste.'], win: 'Le sommet reste à moi.' }];
+    { in: ['Je suis venu de loin pour ça.', 'On se réchauffe un peu ?', 'Prêt quand tu veux.'], pt: ['Et voilà !', 'Celui-là, je l\'ai senti partir.', 'La barbe tient bon !', 'Je commence à m\'amuser.'], ko: ['Ouille, la neige est dure.', 'Bien vu.'], win: 'Merci à tous, quel public !' },
+    { in: ['Moi, je tape d\'abord !'], pt: ['Ha ! Trop rapide !', 'T\'as vu ça ?'], ko: ['Même pas mal !', 'Hé, j\'étais pas prêt !'], win: 'C\'est moi le meilleur !' },
+    { in: ['Respire. Après, ce sera trop tard.'], pt: ['Tu t\'es découvert.', 'Patience récompensée.'], ko: ['Intéressant.', 'Je retiens la leçon.'], win: 'Le calme gagne toujours.' },
+    { in: ['J\'ai fendu dix stères ce matin.'], pt: ['Et une bûche !', 'Ça tombe bien droit.'], ko: ['Solide, le petit gars.', 'Aïe, mon dos.'], win: 'Allez, je paie la soupe.' },
+    { in: ['Rate un seul coup, pour voir.'], pt: ['Je t\'attendais.', 'Trop lent !'], ko: ['Tu vas le regretter.', 'Pas mal du tout.'], win: 'Reviens l\'hiver prochain.' },
+    { in: ['Vingt hivers que j\'attends un vrai duel.'], pt: ['Encore un effort.', 'La montagne ne plie pas.'], ko: ['Enfin !', 'Voilà un beau geste.'], win: 'Le sommet reste à moi.' }];
   let bub = null, cheer = 0, cheerT = 0, acts = ['', ''], later = [];
   const who = i => i ? foe : 0, pick = a => a[Math.floor(Math.random() * a.length)];
-  function speak(i, txt, t, wait) { bub = { i, txt, t: t || 110 }; if (ac && !mute) Voix.say(ac, master, txt, { f: TALK[who(i)].f, pitch: TALK[who(i)].pitch, n: who(i), wait }); }
-  function referee(txt, now) { if (ac && !mute) Voix.say(ac, master, txt, { f: 330, pitch: 1.9, n: 1, now }); }
-  function cry(i, d, v, vow) { if (ac) Voix.shout(ac, master, ac.currentTime, { f: TALK[who(i)].f, vow: vow || TALK[who(i)].vow, d, v }); }
-  function acclaim(lv, sec) { cheer = lv; cheerT = sec * 60; if (ac && mode !== 'menu') Voix.crowd(ac, master, ac.currentTime, sec, lv * 0.7); }
+  function speak(i, txt, t) { bub = { i, txt, t: t || 110 }; if (ac && !mute) Voix.say(ac, master, who(i), txt); }
+  function referee(txt) { if (ac && !mute) Voix.say(ac, master, 'arbitre', txt, true); }
+  function cry(i, v) { if (ac) Voix.cry(ac, master, who(i), v); }
+  function acclaim(lv, sec) { cheer = lv; cheerT = sec * 60; if (ac && mode !== 'menu') Voix.crowd(ac, master, Math.min(6, sec + 0.5), lv * 0.9); }
+  // charge d'avance ce que le combat va utiliser
+  function preload() {
+    if (!ac) return; ['Reï !', 'Hajimé !', 'Youko !', 'Ippone !', 'Waza ari !', 'Point décisif !'].forEach(t => Voix.load(ac, 'arbitre-' + Voix.slug(t))); Voix.load(ac, 'foule');
+    [0, foe].forEach(n => { const T = TALK[n]; [...T.in, ...T.pt, ...T.ko, T.win].forEach(t => Voix.load(ac, n + '-' + Voix.slug(t))); [0, 1, 2].forEach(k => Voix.load(ac, n + '-cri-' + k)); [0, 1].forEach(k => Voix.load(ac, n + '-aie-' + k)); });
+  }
   function voices() {
     if (bub && --bub.t <= 0) bub = null;
     if (cheerT > 0) cheerT--; else cheer *= 0.95;
     later = later.filter(q => --q.t > 0 || (q.f(), false));
-    g.f.forEach((f, i) => { const m = Engine.MOVES[f.act]; if (m && acts[i] !== f.act && mode !== 'menu' && (m.pts > 1 || Math.random() < 0.5)) cry(i, 0.16 + m.pts * 0.1, 0.3 + m.pts * 0.07); acts[i] = f.act; });
+    g.f.forEach((f, i) => { const m = Engine.MOVES[f.act]; if (m && acts[i] !== f.act && mode !== 'menu' && (m.pts > 1 || Math.random() < 0.5)) cry(i, 0.45 + m.pts * 0.12); acts[i] = f.act; });
   }
   function react(e) {
     const p = g.last;
     if (e === 'hit') acclaim(p.who ? 0.25 + p.pts * 0.08 : 0.35 + p.pts * 0.15, 1.3 + p.pts * 0.3);
     if (mode === 'menu') { if (e === 'end') acclaim(0.8, 2); return; }
-    if (e === 'rei') { bub = null; referee('Reï !', true); }
-    if (e === 'hajime') { bub = null; referee('Hajimé !', true); }
-    if (e === 'golden') referee('Point décisif !', true);
-    if (e === 'hit') { cry(1 - p.who, 0.3, 0.4, 'u'); referee(p.grade === 'YUKO' ? 'Youko !' : p.grade === 'IPPON' ? 'Ippone !' : 'Waza ari !', true);
+    if (e === 'rei') { bub = null; referee('Reï !'); }
+    if (e === 'hajime') { bub = null; referee('Hajimé !'); }
+    if (e === 'golden') referee('Point décisif !');
+    if (e === 'hit') { if (ac) Voix.ouch(ac, master, who(1 - p.who)); referee(p.grade === 'YUKO' ? 'Youko !' : p.grade === 'IPPON' ? 'Ippone !' : 'Waza ari !');
       const s = Math.random() < 0.3 ? 1 - p.who : p.who; if (g.f[p.who].score < Engine.TARGET) later.push({ t: 45, f: () => speak(s, pick(TALK[who(s)][s === p.who ? 'pt' : 'ko']), 105) }); }
-    if (e === 'end') { acclaim(g.winner ? 0.5 : 1, g.winner ? 3 : 5.5); if (!g.winner) cry(0, 0.8, 0.5); later.push({ t: 50, f: () => speak(g.winner, TALK[who(g.winner)].win, 150) });
+    if (e === 'end') { acclaim(g.winner ? 0.5 : 1, g.winner ? 3 : 5.5); cry(g.winner, 0.8); later.push({ t: 50, f: () => speak(g.winner, TALK[who(g.winner)].win, 150) });
       const cols = g.winner ? [CAST[foe].gi, CAST[foe].belt] : ['#ffb04a', '#5fc4b8', '#e0705a', '#fff6e4'];
       for (let i = 0; i < (g.winner ? 45 : 110); i++) sparks.push({ x: Math.random() * 960, y: -Math.random() * 420, vx: Math.random() * 2 - 1, vy: 1, t: 300, col: cols[i % cols.length] }); }
   }
   // feux d'artifice quand le tournoi est gagné
   function firework() { const x = 120 + Math.random() * 720, y = 70 + Math.random() * 130, col = ['#ffb04a', '#5fc4b8', '#e0705a', '#fff6e4'][Math.floor(Math.random() * 4)];
     for (let i = 0; i < 34; i++) { const a = i / 34 * 6.283, v = 1.5 + Math.random() * 2.5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 45 + Math.random() * 25, col }); } if (ac) { noise(ac.currentTime, 0.35, 0.35, 260); noise(ac.currentTime + 0.1, 0.5, 0.12, 2600); } }
-  let bus;
+  let bus, musicVol;
   function music() {
     if (!ac || ac.state !== 'running') return;
-    if (!bus) { bus = ac.createDynamicsCompressor(); const v = ac.createGain(); v.gain.value = 1.3; bus.connect(v).connect(master); }
+    if (!bus) { bus = ac.createDynamicsCompressor(); const v = ac.createGain(); v.gain.value = 1.3; bus.connect(v).connect(master); musicVol = v.gain; }
+    musicVol.setTargetAtTime(Voix.talking(ac) ? 0.5 : 1.3, ac.currentTime, 0.12); // la musique s'efface quand on parle
     if (nextT < ac.currentTime) nextT = ac.currentTime + 0.05;
     while (nextT < ac.currentTime + 0.2) {
       Music.step(ac, bus, beat++, nextT, { key: [0, 2, -2][stage], full: running });
@@ -156,7 +162,7 @@
     mode = m; foe = f; stage = m === 'solo' ? [0, 1, 0, 1, 2][f - 1] : Math.floor(Math.random() * 3);
     g = Engine.create(cam ? (f - 1) * 0.55 : 0.8 + (f - 1) * 0.8); beat = running ? beat : 0; views = [{ pose: Art.P.idle.slice() }, { pose: Art.P.idle.slice() }]; sparks = []; ended = false; running = m !== 'menu';
     clearKeys(); banner = m === 'solo' ? { a: 'Combat ' + f + ' sur 5', b: CAST[f].line, t: 215 } : null;
-    bub = null; later = []; cheer = cheerT = 0; hurt = 0; flip = false; zoom = { k: 1, x: 480, y: 270 }; FP.tick(g, views, true); acts = ['', '']; Voix.hush();
+    bub = null; later = []; if (m === 'solo') preload(); cheer = cheerT = 0; hurt = 0; flip = false; zoom = { k: 1, x: 480, y: 270 }; FP.tick(g, views, true); acts = ['', '']; Voix.hush();
     if (m === 'solo') later.push({ t: 25, f: () => speak(1, pick(TALK[f].in), 95) }, { t: 128, f: () => speak(0, pick(TALK[0].in), 95) });
     $('pad').hidden = !(touch && m === 'solo' && !cam); $('live').hidden = !(cam && m === 'solo');
   }
