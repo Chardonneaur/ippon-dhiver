@@ -77,74 +77,40 @@
     if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = mute ? 0 : 0.5; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 12; master.connect(lim).connect(ac.destination); nextT = ac.currentTime + 0.1; } catch (e) { return; }
     if (ac.state === 'suspended') ac.resume();
   }
-  function tone(f, t, d, v, type, f2) {
-    const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(master); o.start(t); o.stop(t + d + 0.02);
-  }
-  let nb;
-  function noise(t, d, v, freq) {
-    if (!nb) { nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const a = nb.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
-    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; f.type = 'bandpass'; f.frequency.value = freq;
-    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f).connect(g).connect(master); s.start(t, Math.random() * 0.5, d);
-  }
-  function sfx(n) {
-    if (!ac) return; const t = ac.currentTime;
-    if (n === 'swing') noise(t, 0.12, 0.35, 1300);
-    if (n === 'jump') tone(190, t, 0.15, 0.12, 'sine', 380);
-    if (n === 'block') { noise(t, 0.06, 0.6, 700); tone(260, t, 0.08, 0.2, 'square', 170); }
-    if (n === 'clash') { noise(t, 0.15, 0.7, 2400); tone(330, t, 0.2, 0.2, 'square', 200); }
-    if (n === 'hit') { noise(t, 0.2, 1, 420); tone(150, t, 0.3, 0.7, 'sine', 42); tone(520, t + 0.28, 0.5, 0.16); tone(780, t + 0.4, 0.6, 0.16); }
-    if (n === 'rei') { tone(520, t, 1.1, 0.18, 'sine'); tone(1042, t, 0.8, 0.07, 'sine'); }
-    if (n === 'hajime' || n === 'golden') { tone(96, t, 0.7, 0.6, 'sine', 62); noise(t, 0.09, 0.4, 300); }
-    if (n === 'point') { tone(660, t, 0.25, 0.2); tone(990, t + 0.09, 0.35, 0.2); }
-    if (n === 'end') [392, 466, 587, 784].forEach((f, i) => tone(f, t + i * 0.14, 0.6, 0.18));
-  }
-  // ---------- voix et répliques ----------
-  const TALK = [
-    { in: ['Je suis venu de loin pour ça.', 'On se réchauffe un peu ?', 'Prêt quand tu veux.'], pt: ['Et voilà !', 'Celui-là, je l\'ai senti partir.', 'La barbe tient bon !', 'Je commence à m\'amuser.'], ko: ['Ouille, la neige est dure.', 'Bien vu.'], win: 'Merci à tous, quel public !' },
-    { in: ['Moi, je tape d\'abord !'], pt: ['Ha ! Trop rapide !', 'T\'as vu ça ?'], ko: ['Même pas mal !', 'Hé, j\'étais pas prêt !'], win: 'C\'est moi le meilleur !' },
-    { in: ['Respire. Après, ce sera trop tard.'], pt: ['Tu t\'es découvert.', 'Patience récompensée.'], ko: ['Intéressant.', 'Je retiens la leçon.'], win: 'Le calme gagne toujours.' },
-    { in: ['J\'ai fendu dix stères ce matin.'], pt: ['Et une bûche !', 'Ça tombe bien droit.'], ko: ['Solide, le petit gars.', 'Aïe, mon dos.'], win: 'Allez, je paie la soupe.' },
-    { in: ['Rate un seul coup, pour voir.'], pt: ['Je t\'attendais.', 'Trop lent !'], ko: ['Tu vas le regretter.', 'Pas mal du tout.'], win: 'Reviens l\'hiver prochain.' },
-    { in: ['Vingt hivers que j\'attends un vrai duel.'], pt: ['Encore un effort.', 'La montagne ne plie pas.'], ko: ['Enfin !', 'Voilà un beau geste.'], win: 'Le sommet reste à moi.' }];
-  let bub = null, cheer = 0, cheerT = 0, acts = ['', ''], later = [];
-  const who = i => i ? foe : 0, pick = a => a[Math.floor(Math.random() * a.length)];
-  function speak(i, txt, t) { bub = { i, txt, t: t || 110 }; if (ac && !mute) Voix.say(ac, master, who(i), txt); }
-  function referee(txt) { if (ac && !mute) Voix.say(ac, master, 'arbitre', txt, true); }
-  function cry(i, v) { if (ac) Voix.cry(ac, master, who(i), v); }
-  function acclaim(lv, sec) { cheer = lv; cheerT = sec * 60; if (ac && mode !== 'menu') Voix.crowd(ac, master, Math.min(6, sec + 0.5), lv * 0.9); }
-  // charge d'avance ce que le combat va utiliser
-  function preload() {
-    if (!ac) return; ['Reï !', 'Hajimé !', 'Youko !', 'Ippone !', 'Waza ari !', 'Point décisif !'].forEach(t => Voix.load(ac, 'arbitre-' + Voix.slug(t))); Voix.load(ac, 'foule');
-    [0, foe].forEach(n => { const T = TALK[n]; [...T.in, ...T.pt, ...T.ko, T.win].forEach(t => Voix.load(ac, n + '-' + Voix.slug(t))); [0, 1, 2].forEach(k => Voix.load(ac, n + '-cri-' + k)); [0, 1].forEach(k => Voix.load(ac, n + '-aie-' + k)); });
-  }
-  function voices() {
-    if (bub && --bub.t <= 0) bub = null;
+  function sfx(n, p) { if (ac) Bruits.play(ac, master, n, p); }
+  const who = i => i ? foe : 0;
+  let cheer = 0, cheerT = 0, acts = ['', ''], edgeOn = false;
+  const nearEdge = () => { const x = g.f[0].x; return running && g.phase === 'fight' && g.f[0].y === 0 && Math.min(x - Engine.IN, Engine.OUT - x) < 48; };
+  function acclaim(lv, sec) { cheer = lv; cheerT = sec * 60; if (ac && mode !== 'menu') Bruits.crowd(ac, master, sec + 0.8, lv); }
+  // bruits liés aux gestes : pas, élans, réceptions
+  function moves() {
     if (cheerT > 0) cheerT--; else cheer *= 0.95;
-    later = later.filter(q => --q.t > 0 || (q.f(), false));
-    g.f.forEach((f, i) => { const m = Engine.MOVES[f.act]; if (m && acts[i] !== f.act && mode !== 'menu' && (m.pts > 1 || Math.random() < 0.5)) cry(i, 0.45 + m.pts * 0.12); acts[i] = f.act; });
+    if (mode !== 'menu') g.f.forEach((f, i) => {
+      const m = Engine.MOVES[f.act], fresh = acts[i] !== f.act;
+      if (fresh && m) sfx('swing', m.pts);
+      if (f.act === 'walk' && f.t % 13 === 1) sfx('step');
+      if (fresh && f.act === 'stun' && (acts[i] === 'jump' || acts[i] === 'air')) sfx('land');
+      if (g.phase === 'over' && i === g.winner && f.t > 14 && f.t < 150 && (f.t - 14) % 33 === 0) sfx('land');
+    });
+    acts = g.f.map(f => f.act);
+    const e = mode !== 'menu' && nearEdge(); if (e && !edgeOn) sfx('edge'); edgeOn = e;
   }
   function react(e) {
     const p = g.last;
+    if (e === 'fault' && !p.who) acclaim(0.3, 1.2);
     if (e === 'hit') acclaim(p.who ? 0.25 + p.pts * 0.08 : 0.35 + p.pts * 0.15, 1.3 + p.pts * 0.3);
     if (mode === 'menu') { if (e === 'end') acclaim(0.8, 2); return; }
-    if (e === 'rei') { bub = null; referee('Reï !'); }
-    if (e === 'hajime') { bub = null; referee('Hajimé !'); }
-    if (e === 'golden') referee('Point décisif !');
-    if (e === 'hit') { if (ac) Voix.ouch(ac, master, who(1 - p.who)); referee(p.grade === 'YUKO' ? 'Youko !' : p.grade === 'IPPON' ? 'Ippone !' : 'Waza ari !');
-      const s = Math.random() < 0.3 ? 1 - p.who : p.who; if (g.f[p.who].score < Engine.TARGET) later.push({ t: 45, f: () => speak(s, pick(TALK[who(s)][s === p.who ? 'pt' : 'ko']), 105) }); }
-    if (e === 'end') { acclaim(g.winner ? 0.5 : 1, g.winner ? 3 : 5.5); cry(g.winner, 0.8); later.push({ t: 50, f: () => speak(g.winner, TALK[who(g.winner)].win, 150) });
+    if (e === 'end') { acclaim(g.winner ? 0.5 : 1, g.winner ? 3 : 5.2);
       const cols = g.winner ? [CAST[foe].gi, CAST[foe].belt] : ['#ffb04a', '#5fc4b8', '#e0705a', '#fff6e4'];
       for (let i = 0; i < (g.winner ? 45 : 110); i++) sparks.push({ x: Math.random() * 960, y: -Math.random() * 420, vx: Math.random() * 2 - 1, vy: 1, t: 300, col: cols[i % cols.length] }); }
   }
   // feux d'artifice quand le tournoi est gagné
   function firework() { const x = 120 + Math.random() * 720, y = 70 + Math.random() * 130, col = ['#ffb04a', '#5fc4b8', '#e0705a', '#fff6e4'][Math.floor(Math.random() * 4)];
-    for (let i = 0; i < 34; i++) { const a = i / 34 * 6.283, v = 1.5 + Math.random() * 2.5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 45 + Math.random() * 25, col }); } if (ac) { noise(ac.currentTime, 0.35, 0.35, 260); noise(ac.currentTime + 0.1, 0.5, 0.12, 2600); } }
-  let bus, musicVol;
+    for (let i = 0; i < 34; i++) { const a = i / 34 * 6.283, v = 1.5 + Math.random() * 2.5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 45 + Math.random() * 25, col }); } sfx('boom'); }
+  let bus;
   function music() {
     if (!ac || ac.state !== 'running') return;
-    if (!bus) { bus = ac.createDynamicsCompressor(); const v = ac.createGain(); v.gain.value = 1.3; bus.connect(v).connect(master); musicVol = v.gain; }
-    musicVol.setTargetAtTime(Voix.talking(ac) ? 0.5 : 1.3, ac.currentTime, 0.12); // la musique s'efface quand on parle
+    if (!bus) { bus = ac.createDynamicsCompressor(); const v = ac.createGain(); v.gain.value = 1.3; bus.connect(v).connect(master); }
     if (nextT < ac.currentTime) nextT = ac.currentTime + 0.05;
     while (nextT < ac.currentTime + 0.2) {
       Music.step(ac, bus, beat++, nextT, { key: [0, 2, -2][stage], full: running });
@@ -152,7 +118,7 @@
     }
   }
   addEventListener('pointerdown', audio); addEventListener('keydown', audio);
-  $('mute').onclick = () => { mute = !mute; audio(); if (mute) Voix.hush(); if (master) master.gain.value = mute ? 0 : 0.5; $('mute').textContent = mute ? 'Son : non' : 'Son : oui'; $('mute').blur(); };
+  $('mute').onclick = () => { mute = !mute; audio(); if (master) master.gain.value = mute ? 0 : 0.5; $('mute').textContent = mute ? 'Son : non' : 'Son : oui'; $('mute').blur(); };
 
   // ---------- parties ----------
   let mode = 'menu', running = false, foe = 1, stage = 0, g, views, clock = 0, sparks = [], shake = 0, stop = 0, banner = null, ended = false;
@@ -161,9 +127,8 @@
   function begin(m, f) {
     mode = m; foe = f; stage = m === 'solo' ? [0, 1, 0, 1, 2][f - 1] : Math.floor(Math.random() * 3);
     g = Engine.create(cam ? (f - 1) * 0.55 : 0.8 + (f - 1) * 0.8); beat = running ? beat : 0; views = [{ pose: Art.P.idle.slice() }, { pose: Art.P.idle.slice() }]; sparks = []; ended = false; running = m !== 'menu';
-    clearKeys(); banner = m === 'solo' ? { a: 'Combat ' + f + ' sur 5', b: CAST[f].line, t: 215 } : null;
-    bub = null; later = []; if (m === 'solo') preload(); cheer = cheerT = 0; hurt = 0; flip = false; zoom = { k: 1, x: 480, y: 270 }; FP.tick(g, views, true); acts = ['', '']; Voix.hush();
-    if (m === 'solo') later.push({ t: 25, f: () => speak(1, pick(TALK[f].in), 95) }, { t: 128, f: () => speak(0, pick(TALK[0].in), 95) });
+    clearKeys(); banner = m === 'solo' ? { a: 'Combat ' + f + ' sur 5', b: CAST[f].line, t: 130 } : null;
+    if (ac) Bruits.prepare(ac); edgeOn = false; cheer = cheerT = 0; hurt = 0; flip = false; zoom = { k: 1, x: 480, y: 270 }; FP.tick(g, views, true); acts = ['', ''];
     $('pad').hidden = !(touch && m === 'solo' && !cam); $('live').hidden = !(cam && m === 'solo');
   }
   function menu() { cam = false; Cam.listener = null; Cam.stop(); begin('menu', 1 + Math.floor(Math.random() * 5)); show('menu'); }
@@ -209,7 +174,7 @@
   }
   function tutoFeed(o, t) {
     if (si === 0) {
-      if (o.events.includes('calibrated')) { sfx('point'); return step(1); }
+      if (o.events.includes('calibrated')) { sfx('ok'); return step(1); }
       $('tMsg').textContent = !o.ok ? 'Je ne vous vois pas encore.' : !o.full ? 'Reculez encore : je ne vois pas vos pieds.' : o.progress > 0 ? 'Ne bougez plus… ' + Math.round(o.progress * 100) + ' %' : 'Bras le long du corps, sans bouger.'; return;
     }
     if (si >= STEPS.length) { since = o.b ? since || t : 0; if (since && t - since > 2000) camFight(); return; }
@@ -219,7 +184,7 @@
     if (s.ev) cnt += o.events.filter(e => e === s.ev).length;
     if (s.held) { since = o[s.held] ? since || t : 0; if (since && t - since > (s.held === 'b' ? 900 : 350)) cnt = 1; }
     if (s.both) { if (s.depth ? o.far : o.l) sides.l = 1; if (s.depth ? o.near : o.r) sides.r = 1; cnt = (sides.l || 0) + (sides.r || 0); }
-    if (cnt > before) sfx('point');
+    if (cnt > before) sfx('ok');
     if (cnt >= s.n) { okT = t; $('tMsg').textContent = 'Bien !'; } else $('tMsg').textContent = s.n > 1 ? cnt + ' sur ' + s.n : '';
   }
   function camFight() { Cam.listener = null; Cam.pulse = {}; cam = true; show(); begin('solo', 1); }
@@ -241,7 +206,7 @@
       if (g.phase === 'salute' && !(banner && banner.t > 0) && g.t > 5) { g.phase = 'intro'; g.t = 0; edge = {}; }
       if (g.phase === 'over' && g.t > 60 && g.t < Engine.PARTY.end) { g.t = Engine.PARTY.end; edge = {}; }
     }
-    if (banner && banner.t > 5 && banner.t < 215 && (edge.p || edge.k)) { banner.t = 1; later = []; bub = null; Voix.hush(); }
+    if (banner && banner.t > 5 && banner.t < 125 && (edge.p || edge.k)) banner.t = 1;
     if (cam && ended) { okHold = Cam.last.b && Cam.ready() ? okHold + 1 : 0; if (okHold > 120) { okHold = 0; $('next').click(); return; } }
     if (cam && running && !Cam.ready()) { Cam.pulse = {}; return; }
     if (mode === 'solo' && banner && banner.t > 0) { banner.t--; g.t = 0; } else {
@@ -258,13 +223,13 @@
     { const w = g.phase === 'over' && mode !== 'menu' ? g.f[g.winner] : null, bow = w && g.t > Engine.PARTY.bow - 10, k = !w || first && g.winner ? 1 : bow ? 1.2 : 1.5, to = { k, x: w ? bow ? (g.f[0].x + g.f[1].x) / 2 : w.x : 480, y: w ? 330 : 270 };
       ['k', 'x', 'y'].forEach(q => { zoom[q] += (to[q] - zoom[q]) * 0.06; }); }
     for (const e of g.events) {
-      if (mode !== 'menu') sfx(e);
+      if (mode !== 'menu' && e !== 'swing') sfx(e, e === 'hit' ? g.last.pts : 1);
       react(e);
       if (e === 'hit') { stop = 9; shake = 12; const y = Art.FLOOR - { low: 40, mid: 105, high: 155 }[g.last.lvl]; const q = first ? FP.project(g.f[1].x, Art.FLOOR - y, 0) : [g.last.x, y]; if (g.last.who) hurt = 40;
         if (!first || !g.last.who) for (let i = 0; i < 22; i++) sparks.push({ x: q[0], y: q[1], vx: Math.random() * 12 - 6, vy: Math.random() * -8, t: 18 + Math.random() * 16 }); }
       if (e === 'clash' || e === 'block') { shake = 4; for (let i = 0; i < 7; i++) sparks.push({ x: first ? 480 : (g.f[0].x + g.f[1].x) / 2, y: first ? 300 : 350, vx: Math.random() * 8 - 4, vy: Math.random() * -5, t: 14 }); }
     }
-    voices();
+    moves();
     if (g.phase === 'over' && g.t > Engine.PARTY.end && !ended) { if (mode === 'menu') begin('menu', 1 + Math.floor(Math.random() * 5)); else finish(); }
   }
 
@@ -283,7 +248,9 @@
     if (banner && banner.t > 0) { text(banner.a, 480, 180 - up, 46, '#ffc163'); text(banner.b, 480, 222 - up, 23, '#fff6e4', 'center', 880); }
     else if (g.phase === 'salute' && g.t >= Engine.SALUTE.from - 4 && g.t < Engine.SALUTE.to + 8) text('Rei !', 480, 180 - up, 54, '#fff6e4');
     else if (g.phase === 'intro' && g.t > 48) text('Hajime !', 480, 200 - up, 62, '#fff6e4');
-    if (g.phase === 'point') { text(g.last.grade + ' !', 480, 172 - up, 62, '#ffc163'); text(g.last.name + ', ' + g.last.pts + (g.last.pts > 1 ? ' points' : ' point') + ' pour ' + n[g.last.who], 480, 208 - up, 24, '#fff6e4', 'center', 900); }
+    if (nearEdge() && clock % 24 < 16) text('Attention, bord du tatami !', 480, 508, 30, '#ff8a70');
+    if (g.phase === 'point' && g.last.fault) { text('Faute !', 480, 172 - up, 62, '#ff8a70'); text(n[1 - g.last.who] + ' sort du tatami, 1 point pour ' + n[g.last.who], 480, 208 - up, 24, '#fff6e4', 'center', 900); }
+    else if (g.phase === 'point') { text(g.last.grade + ' !', 480, 172 - up, 62, '#ffc163'); text(g.last.name + ', ' + g.last.pts + (g.last.pts > 1 ? ' points' : ' point') + ' pour ' + n[g.last.who], 480, 208 - up, 24, '#fff6e4', 'center', 900); }
     if (g.phase === 'over' && !ended) text(n[g.winner] + ' gagne !', 480, 512, 50, '#ffc163', 'center', 900);
   }
   function draw() {
@@ -305,10 +272,6 @@
     c.restore();
     if (fp && hurt && mode !== 'menu') { const v = c.createRadialGradient(480, 270, 180, 480, 270, 560); v.addColorStop(0, 'rgba(190,40,40,0)'); v.addColorStop(1, 'rgba(190,40,40,' + hurt / 55 + ')'); c.fillStyle = v; c.fillRect(0, 0, 960, 540); }
     if (mode !== 'menu') hud();
-    if (bub && mode !== 'menu' && !ended) { const f = g.f[bub.i], low = f.act === 'down';
-      if (fp && !bub.i) Art.bubble(c, 480, g.phase === 'over' ? 440 : 505, bub.txt, 0);
-      else if (fp) { const q = FP.project(f.x, low ? 60 : 208 + f.y, 0); Art.bubble(c, Math.min(900, Math.max(60, q[0])), Math.max(banner && banner.t > 0 ? 218 : 130, q[1]), bub.txt, 1); }
-      else { const bx = f.x - (low ? f.face * 78 : 0), by = Art.FLOOR - f.y - (low ? 62 : f.act === 'win' ? 226 : 192); Art.bubble(c, (bx - zx) * zoom.k + 480, Math.max(130, (by - zy) * zoom.k + 270), bub.txt, f.face); } }
   }
   function size() { const w = Math.min(1920, Math.max(960, Math.round($('stage').clientWidth * (devicePixelRatio || 1)))); cv.width = w; cv.height = Math.round(w * 9 / 16); }
   addEventListener('resize', size);
@@ -319,5 +282,5 @@
     music(); draw(); if (!$('tuto').hidden) drawTuto(); if (cam && mode === 'solo') Cam.draw($('liveC')); requestAnimationFrame(loop);
   }
   size(); menu(); setView(first); requestAnimationFrame(loop);
-  window.__game = () => ({ g, mode, foe, ended, cam, si, bub, cheer, first, views });
+  window.__game = () => ({ g, mode, foe, ended, cam, si, cheer, first, views });
 })();

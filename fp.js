@@ -33,8 +33,9 @@
     for (let i = -1; i < 4; i++) { const x = 480 - w / 2 + i * w - off; if (x > 1160 || x + w < -200) continue;
       c.save(); if (i & 1) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0); c.drawImage(img, 0, 0, img.width, img.height * 382 / 540, 0, H - h, w + 1, h + 1); c.restore(); }
     const gr = c.createLinearGradient(0, H, 0, 540); gr.addColorStop(0, Art.GROUND[stage][1]); gr.addColorStop(1, Art.GROUND[stage][0]); c.fillStyle = gr; c.fillRect(-200, H, 1360, 900);
-    ground(c, [[10, -125], [950, -125], [950, 125], [10, 125]], '#a8483f');
-    for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) { const x = 30 + i * 100, z = j * 105 - 105; ground(c, [[x, z], [x + 100, z], [x + 100, z + 105], [x, z + 105]], (i + j) % 2 ? '#4f7f8c' : '#477380'); }
+    ground(c, [[Engine.IN, -125], [Engine.OUT, -125], [Engine.OUT, 125], [Engine.IN, 125]], '#a8483f');
+    const tw = (Engine.OUT - Engine.IN - 40) / 7;
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) { const x = Engine.IN + 20 + i * tw, z = j * 105 - 105; ground(c, [[x, z], [x + tw, z], [x + tw, z + 105], [x, z + 105]], (i + j) % 2 ? '#4f7f8c' : '#477380'); }
     ground(c, [[476, -40], [484, -40], [484, 40], [476, 40]], '#fff6e4');
   }
   const RING = [];

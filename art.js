@@ -2,7 +2,7 @@
 (function (root) {
   const FLOOR = 462, R = Math.PI / 180;
   const CAST = [
-    { name: 'Loïk', gi: '#2fa39a', pants: '#efe5d0', belt: '#ffb04a', skin: '#e6b594', hair: '#3a2b25', beard: '#7d4c30', style: 'curly' },
+    { name: 'Jean-Mac', gi: '#2fa39a', pants: '#efe5d0', belt: '#ffb04a', skin: '#e6b594', hair: '#3a2b25', beard: '#7d4c30', style: 'curly' },
     { name: 'Pim', gi: '#e2b13c', pants: '#3d4a63', belt: '#f4ead8', skin: '#f0c49c', hair: '#b4532a', style: 'spike', line: 'Pim fait beaucoup de bruit et garde peu.' },
     { name: 'Bruma', gi: '#9a86cf', pants: '#efe5d0', belt: '#35557a', skin: '#8d5a3c', hair: '#1e1820', style: 'braid', line: 'Bruma attend que vous vous découvriez.' },
     { name: 'Osvald', gi: '#5f8a4c', pants: '#2c3a33', belt: '#e2b13c', skin: '#e8b48e', hair: '#dca94f', style: 'beard', line: 'Osvald, bûcheron, avance toujours.' },
@@ -181,11 +181,6 @@
       c.fillStyle = '#22202c'; c.fillRect(q.x - 5, top + 9, 2.5, 3); c.fillRect(q.x + 3, top + 9, 2.5, 3);
       if (lv > 0.25) { c.beginPath(); c.arc(q.x, top + 15, 2 + lv * 1.5, 0, 7); c.fill(); }
   }
-  function bubble(c, x, y, txt, side) {
-    c.font = '700 21px "Trebuchet MS", Verdana, sans-serif'; c.textAlign = 'center'; const w = Math.min(560, c.measureText(txt).width) + 30, cx = Math.max(w / 2 + 12, Math.min(948 - w / 2, x - side * 40));
-    c.fillStyle = '#fff6e4'; c.beginPath(); c.roundRect(cx - w / 2, y - 38, w, 38, 10); c.moveTo(x - 9, y - 1); c.lineTo(x + 9, y - 1); c.lineTo(x + side * 4, y + 14); c.fill();
-    c.fillStyle = '#14283f'; c.fillText(txt, cx, y - 12, 560);
-  }
   const GROUND = [['#cfe6ec', '#8fbccb'], ['#b98a63', '#7b5444'], ['#f3ece4', '#b9bcd2']];
   function scene(n) {
     const cv = document.createElement('canvas'); cv.width = 960; cv.height = 540;
@@ -220,8 +215,11 @@
     c.strokeStyle = n === 1 ? 'rgba(60,35,35,.4)' : 'rgba(255,255,255,.5)'; c.lineWidth = 2;
     if (n === 1) for (let i = -14; i < 34; i++) { c.beginPath(); c.moveTo(480 + (i - 10) * 42, 380); c.lineTo(480 + (i - 10) * 78, 540); c.stroke(); }
     else for (let i = 0; i < 16; i++) { const x = r() * 960, y = 392 + r() * 140; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 40 + r() * 70, y + r() * 10 - 5); c.stroke(); }
-    c.fillStyle = 'rgba(20,40,63,.2)'; c.beginPath(); c.moveTo(90, 426); c.lineTo(870, 426); c.lineTo(930, 508); c.lineTo(30, 508); c.fill();
+    // tatami : le bord rouge marque la limite à ne pas franchir (Engine.IN et Engine.OUT, à hauteur des pieds)
+    const edge = (x, y) => 480 + (x - 480) * (1 + (y - FLOOR) * 0.0021), quad = (x1, x2, y1, y2, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(edge(x1, y1), y1); c.lineTo(edge(x2, y1), y1); c.lineTo(edge(x2, y2), y2); c.lineTo(edge(x1, y2), y2); c.fill(); };
+    const A = Engine.IN, B = Engine.OUT, w = (B - A - 32) / 7; quad(A, B, 428, 510, 'rgba(20,40,63,.25)'); quad(A, B, 424, 506, '#a8483f');
+    for (let i = 0; i < 7; i++) [[429, 461], [461, 501]].forEach(([y1, y2], j) => quad(A + 16 + i * w, A + 16 + (i + 1) * w, y1, y2, (i + j) % 2 ? '#4f7f8c' : '#477380'));
     return cv;
   }
-  root.Art = { CAST, FLOOR, GROUND, shade, rig, target, fighter, head, owl, crowd, villager, bubble, scene, P };
+  root.Art = { CAST, FLOOR, GROUND, shade, rig, target, fighter, head, owl, crowd, villager, scene, P };
 })(this);

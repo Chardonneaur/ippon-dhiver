@@ -1,6 +1,6 @@
 // Ippon d'Hiver : règles du combat, sans affichage (60 pas par seconde).
 (function (root) {
-  const W = 960, MINX = 70, MAXX = 890, TARGET = 8, ROUND = 60 * 60;
+  const W = 960, MINX = 45, MAXX = 915, IN = 130, OUT = 830, TARGET = 8, ROUND = 60 * 60;
   // s = préparation, a = frappe active, r = récupération, lvl = hauteur
   const MOVES = {
     punch: { s: 7, a: 4, r: 12, range: 104, pts: 1, lvl: 'mid', name: 'Coup de poing' },
@@ -56,6 +56,9 @@
     f.vx = a === 'walk' ? dir * (dir === f.face ? 3.3 : 2.7) : 0;
   }
 
+  const inside = x => x >= IN && x <= OUT;
+  // un combattant poussé ne quitte pas le tatami : seuls ses propres pas comptent comme une sortie
+  function hold(f, was) { if (inside(was)) f.x = Math.min(OUT, Math.max(IN, f.x)); }
   function physics(f) {
     f.t++;
     if (f.act === 'jump' || f.act === 'air') {
@@ -69,7 +72,8 @@
     }
     if (f.act === 'stun') { f.vx *= 0.85; if (f.t >= f.extra) { set(f, 'idle'); f.vx = 0; } }
     if (f.act === 'down') f.vx *= 0.9;
-    f.x = Math.min(MAXX, Math.max(MINX, f.x + f.vx));
+    const was = f.x; f.x = Math.min(MAXX, Math.max(MINX, f.x + f.vx));
+    if (f.act === 'stun') hold(f, was); // repoussé par un coup paré : on reste sur le bord
   }
 
   // null = rien, 'block' = paré, 'hit' = touché
@@ -116,7 +120,7 @@
     if (g.phase === 'over') {
       physics(a); physics(b);
       const w = g.f[g.winner], s = a.x <= b.x ? 1 : -1;
-      if (Math.abs(a.x - b.x) < 170) { a.x = Math.max(MINX, a.x - s * 1.5); b.x = Math.min(MAXX, Math.max(MINX, b.x + s * 1.5)); a.x = Math.min(MAXX, a.x); }
+      if (Math.abs(a.x - b.x) < 170) { [[a, -s], [b, s]].forEach(([f, k]) => { f.x = Math.min(OUT, Math.max(IN, f.x + k * 1.5)); }); }
       w.y = w.t > 14 && w.t < 146 ? Math.abs(Math.sin((w.t - 14) * Math.PI / 33)) * 30 : 0; // sauts de joie
       return g;
     }
@@ -131,7 +135,8 @@
     physics(a); physics(b);
     if (Math.abs(a.x - b.x) < 46 && Math.abs(a.y - b.y) < 70) {
       const s = a.x <= b.x ? 1 : -1, p = (46 - Math.abs(a.x - b.x)) / 2;
-      a.x = Math.min(MAXX, Math.max(MINX, a.x - s * p)); b.x = Math.min(MAXX, Math.max(MINX, b.x + s * p));
+      const wa = a.x, wb = b.x;
+      a.x = Math.min(MAXX, Math.max(MINX, a.x - s * p)); b.x = Math.min(MAXX, Math.max(MINX, b.x + s * p)); hold(a, wa); hold(b, wb);
     }
     const res = [strike(a, b), strike(b, a)];
     if (res[0] === 'hit' && res[1] === 'hit') {
@@ -147,6 +152,14 @@
         g.phase = 'point'; g.t = 0; g.events.push('hit');
       }
     });
+    if (g.phase === 'fight') { // sortie du tatami : faute, un point pour l'autre
+      const off = f => f.y > 0 ? 0 : Math.max(IN - f.x, f.x - OUT, 0), i = off(a) >= off(b) ? 0 : 1, f = g.f[i];
+      if (off(f) > 0) {
+        g.f[1 - i].score++; g.last = { who: 1 - i, pts: 1, fault: true, x: f.x };
+        f.vx = 0; set(f, 'idle'); if (g.f[1 - i].act === 'walk') { g.f[1 - i].vx = 0; set(g.f[1 - i], 'idle'); }
+        g.phase = 'point'; g.t = 0; g.events.push('fault');
+      }
+    }
     if (g.phase === 'fight' && !g.golden && --g.time <= 0) {
       g.time = 0;
       if (decide(g) < 0) { g.golden = true; g.events.push('golden'); reset(g); } else finish(g);
@@ -172,7 +185,7 @@
     } else m.seen = null;
     m.cd = (m.cd || 0) - 1;
     if (m.cd <= 0) {
-      m.cd = 30 - L * 4 + rnd() * 16; m.plan = null;
+      m.cd = 30 - L * 4 + rnd() * 16; m.plan = null; m.rash = rnd() < 0.3 - L * 0.07; // les débutants oublient parfois la limite
       const r = rnd();
       if (dist > 180) m.plan = r < 0.8 ? 'go' : 'wait';
       else if (dist > 116) m.plan = r < 0.45 ? 'go' : r < 0.6 ? 'back' : r < 0.7 + L * 0.02 ? 'jump' : 'wait';
@@ -186,12 +199,15 @@
         return out;
       } else m.plan = r < 0.85 ? 'back' : 'wait';
     }
+    const room = back === 'l' ? f.x - IN : OUT - f.x, ahead = fwd === 'l' ? f.x - IN : OUT - f.x;
+    if (m.plan === 'back' && room < 24 && !m.rash) m.plan = 'go';
+    if (m.plan === 'jump' && ahead < 185) m.plan = 'go';
     if (m.plan === 'go' && dist > 95) out[fwd] = 1;
     if (m.plan === 'back') out[back] = 1;
     if (m.plan === 'jump') { out.u = 1; out[fwd] = 1; m.plan = 'airkick'; m.cd = 40; }
     else if (m.plan === 'airkick' && f.act === 'jump' && f.t > 9 && dist < 140) out.kp = 1;
     return out;
   }
-  const api = { create, step, ai, MOVES, TARGET, SALUTE, PARTY, W };
+  const api = { create, step, ai, MOVES, TARGET, SALUTE, PARTY, W, IN, OUT };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);
