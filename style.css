@@ -42,3 +42,4 @@ kbd.word{background:#bcd3e6;box-shadow:0 .16em 0 #7d9ab3}
 #help{overflow-x:hidden}#help button{padding:.45em 1.1em}
 .touch #menu{padding-top:2%}.touch .sub{display:none}.touch h1{font-size:7cqw}.touch #menu .row{flex-wrap:nowrap}.touch #menu .row button{font-size:2.1cqw}
 .touch .keys{top:24%;width:33cqw;font-size:1.45cqw}.touch .kr{grid-template-columns:11.5em 1fr auto;margin:.3em 0}
+.touch .kr{grid-template-columns:10.5em 1fr auto}.touch .keys{width:31cqw}

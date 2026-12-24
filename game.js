@@ -10,23 +10,23 @@
   if (guest) { $('gift').textContent = 'Joyeux Noël ' + guest + ' !'; $('gift').hidden = false; }
 
   // ---------- commandes ----------
-  const K1 = { KeyA: 'l', KeyD: 'r', KeyW: 'u', KeyS: 'd', KeyF: 'p', KeyG: 'k', KeyH: 'b' };
-  const K2 = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyK: 'p', KeyL: 'k', Semicolon: 'b' };
-  const held = [{}, {}], edge = [{}, {}];
+  // Codes physiques : A S D en QWERTY tombent sur Q S D en AZERTY.
+  const KEYS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyA: 'p', KeyS: 'k', KeyD: 'b' };
+  let held = {}, edge = {};
   const touch = matchMedia('(pointer:coarse)').matches;
-  const LAB = touch ? [{ l: 'Gauche', r: 'Droite', u: 'Haut', d: 'Bas', p: 'Poing', k: 'Pied', b: 'Garde' }]
-    : [{ l: fr ? 'Q' : 'A', r: 'D', u: fr ? 'Z' : 'W', d: 'S', p: 'F', k: 'G', b: 'H' }, { l: '←', r: '→', u: '↑', d: '↓', p: 'K', k: 'L', b: fr ? 'M' : ';' }];
+  const L = touch ? { l: 'Gauche', r: 'Droite', u: 'Haut', d: 'Bas', p: 'Poing', k: 'Pied', b: 'Garde' }
+    : { l: '←', r: '→', u: '↑', d: '↓', p: fr ? 'Q' : 'A', k: 'S', b: 'D' };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
   // 'avant+k' devient : [avant] + [G]
-  function combo(L, spec) {
+  function combo(spec) {
     const s = el('span', 'combo');
     spec.split(' ').forEach(t => s.append(t === '+' || t === 'puis' ? el('i', '', t) : t === 'avant' ? el('kbd', 'word', 'avant') : el('kbd', '', L[t]))); return s;
   }
-  if (touch) { document.body.classList.add('touch'); $('duo').hidden = true; }
-  LAB.forEach((L, i) => {
-    const box = $('k' + (i + 1)); box.hidden = false; box.append(el('h3', '', touch ? 'Boutons à l\'écran' : 'Joueur ' + (i + 1)));
-    [['l r', 'Bouger'], ['u', 'Sauter'], ['d', 'Se baisser'], ['p', 'Poing', '1 pt'], ['k', 'Pied', '2 pts'], ['avant + k', 'Pied tête', '3 pts'], ['d + k', 'Balayage', '1 pt'], ['b', 'Garde']].forEach(r => {
-      const d = el('div', 'kr'); d.append(combo(L, r[0]), el('span', '', r[1]), el('b', '', r[2] || '')); box.append(d); });
+  if (touch) document.body.classList.add('touch');
+  [['k1', 'Se déplacer', [['l r', 'Avancer, reculer'], ['u', 'Sauter'], ['d', 'Se baisser'], ['b', 'Garde'], ['d + b', 'Garde basse']]],
+   ['k2', 'Frapper', [['p', 'Poing', '1 pt'], ['k', 'Pied', '2 pts'], ['avant + k', 'Pied tête', '3 pts'], ['u puis k', 'Pied sauté', '3 pts'], ['d + k', 'Balayage', '1 pt']]]].forEach(([id, title, rows]) => {
+    const box = $(id); box.append(el('h3', '', title));
+    rows.forEach(r => { const d = el('div', 'kr'); d.append(combo(r[0]), el('span', '', r[1]), el('b', '', r[2] || '')); box.append(d); });
   });
   function still(cv, pose, y) {
     const c2 = cv.getContext('2d'); c2.clearRect(0, 0, cv.width, cv.height); c2.save(); const z = cv.height / 215; c2.scale(z, z); c2.translate(cv.width / z / 2 - 22, 200 - Art.FLOOR);
@@ -36,25 +36,23 @@
    ['Balayage', 'd + k', '1 point, passe sous la garde haute', 'sweep1'], ['Poing bas', 'd + p', '1 point', 'low1'], ['Garde haute', 'b', 'arrête corps et tête', 'block'], ['Garde basse', 'd + b', 'arrête corps et jambes', 'blockLow']].forEach(m => {
     const d = el('div', 'card'), v = el('canvas'); v.width = 260; v.height = 190; still(v, Art.P[m[3]], m[4]);
     d.append(v, el('strong', '', m[0]));
-    LAB.forEach((L, i) => { const r = el('div', 'kr2'); if (!touch) r.append(el('small', '', 'J' + (i + 1))); r.append(combo(L, m[1])); d.append(r); });
-    d.append(el('small', '', m[2])); $('cards').append(d); });
-  function press(p, k) { if (!held[p][k]) edge[p][k] = 1; held[p][k] = 1; }
+    d.append(combo(m[1]), el('small', '', m[2])); $('cards').append(d); });
+  function press(k) { if (!held[k]) edge[k] = 1; held[k] = 1; }
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Escape' && mode !== 'menu') return menu();
-    const p = K1[e.code] ? 0 : K2[e.code] ? 1 : -1;
-    if (p < 0 || !running) return;
-    e.preventDefault(); if (!e.repeat) press(p, (p ? K2 : K1)[e.code]);
+    const k = KEYS[e.code]; if (!k || !running) return;
+    e.preventDefault(); if (!e.repeat) press(k);
   });
-  addEventListener('keyup', e => { if (K1[e.code]) held[0][K1[e.code]] = 0; if (K2[e.code]) held[1][K2[e.code]] = 0; });
+  addEventListener('keyup', e => { if (KEYS[e.code]) held[KEYS[e.code]] = 0; });
   addEventListener('blur', clearKeys);
-  function clearKeys() { held[0] = {}; held[1] = {}; edge[0] = {}; edge[1] = {}; }
+  function clearKeys() { held = {}; edge = {}; }
   document.querySelectorAll('#pad button').forEach(b => {
-    b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); press(0, b.dataset.k); };
-    b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { b.classList.remove('on'); held[0][b.dataset.k] = 0; };
+    b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); press(b.dataset.k); };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { b.classList.remove('on'); held[b.dataset.k] = 0; };
   });
-  function input(p, both) {
-    const h = k => held[p][k] || both && held[1][k] ? 1 : 0, e = k => edge[p][k] || both && edge[1][k] ? 1 : 0;
+  function input() {
+    const h = k => held[k] ? 1 : 0, e = k => edge[k] ? 1 : 0;
     return { l: h('l'), r: h('r'), u: h('u') || e('u'), d: h('d'), b: h('b'), pp: e('p'), kp: e('k') };
   }
 
@@ -110,7 +108,6 @@
   }
   function menu() { cam = false; Cam.listener = null; Cam.stop(); begin('menu', 1 + Math.floor(Math.random() * 5)); show('menu'); }
   $('solo').onclick = () => { audio(); show(); begin('solo', 1); };
-  $('duo').onclick = () => { audio(); show(); begin('duo', 4); };
   $('camB').onclick = () => { audio(); openTuto(); };
   $('recal').onclick = () => { Cam.motion.reset(); $('recal').blur(); };
   $('how').onclick = () => { show('help'); $('back').focus(); };
@@ -120,8 +117,7 @@
   function finish() {
     ended = true; running = false; $('pad').hidden = true;
     const w = g.winner, s = g.f[0].score + ' à ' + g.f[1].score;
-    if (mode === 'duo') { $('endT').textContent = names()[w] + ' gagne'; $('endP').textContent = 'Score final : ' + s + '.'; $('next').textContent = 'Revanche'; }
-    else if (w === 1) { $('endT').textContent = CAST[foe].name + ' vous a battu'; $('endP').textContent = 'Score final : ' + s + '. Vous reprenez à ce combat.'; $('next').textContent = 'Réessayer'; }
+    if (w === 1) { $('endT').textContent = CAST[foe].name + ' vous a battu'; $('endP').textContent = 'Score final : ' + s + '. Vous reprenez à ce combat.'; $('next').textContent = 'Réessayer'; }
     else if (foe === 5) { $('endT').textContent = me + ' remporte le tournoi !'; $('endP').textContent = 'Maître Corvin s\'incline, ' + s + '. La chouette vous confie le perchoir du sommet' + (guest ? '. Joyeux Noël ' + guest + ' !' : '.'); $('next').textContent = 'Retour au menu'; }
     else { $('endT').textContent = 'Victoire, ' + s; $('endP').textContent = 'Prochain adversaire : ' + CAST[foe + 1].name + '.'; $('next').textContent = 'Combat suivant'; }
     if (cam) $('endP').textContent += ' Gardez les deux poings devant le visage 2 secondes pour continuer.';
@@ -173,7 +169,7 @@
     v.style.transform = s.slide ? 'translateX(' + Math.sin(clock / 28) * 18 + '%)' : '';
   }
 
-  const names = () => [me, mode === 'duo' ? 'Joueur 2' : CAST[foe].name];
+  const names = () => [me, CAST[foe].name];
 
   function tick() {
     clock++;
@@ -184,8 +180,8 @@
     if (cam && running && !Cam.ready()) { Cam.pulse = {}; return; }
     if (mode === 'solo' && banner && banner.t > 0) { banner.t--; g.t = 0; } else {
       const cpu = i => Engine.ai(g, i);
-      const a = mode === 'menu' ? cpu(0) : cam ? Cam.input(g.f[0].face) : input(0, mode === 'solo'), b = mode === 'duo' ? input(1) : cpu(1);
-      edge[0] = {}; edge[1] = {};
+      const a = mode === 'menu' ? cpu(0) : cam ? Cam.input(g.f[0].face) : input(), b = cpu(1);
+      edge = {};
       Engine.step(g, [a, b]);
     }
     g.f.forEach((f, i) => { const T = Art.target(f, g.phase, g.t, clock), k = Engine.MOVES[f.act] ? 0.5 : f.act === 'down' ? 0.2 : 0.28; views[i].pose = views[i].pose.map((v, j) => v + (T[j] - v) * k); });
@@ -201,9 +197,9 @@
   const flakes = Array.from({ length: 80 }, () => ({ x: Math.random() * 960, y: Math.random() * 540, z: 0.5 + Math.random() * 1.5 }));
   function text(t, x, y, size, col, al, max) { c.font = '700 ' + size + 'px Georgia, serif'; c.textAlign = al || 'center'; c.lineJoin = 'round'; c.lineWidth = size / 6; c.strokeStyle = '#14283f'; c.strokeText(t, x, y, max); c.fillStyle = col; c.fillText(t, x, y, max); }
   function hud() {
-    const n = names(), cols = [CAST[0].gi, CAST[mode === 'duo' ? 4 : foe].gi];
+    const n = names(), cols = [CAST[0].gi, CAST[foe].gi];
     [0, 1].forEach(i => { const s = i ? -1 : 1, x = i ? 936 : 24;
-      c.save(); c.translate(x + s * 27, 48); c.fillStyle = 'rgba(20,40,63,.75)'; c.beginPath(); c.arc(0, 0, 31, 0, 7); c.fill(); c.scale(s * 1.12, 1.12); Art.head(c, i ? CAST[mode === 'duo' ? 4 : foe] : CAST[0], 0, false); c.restore();
+      c.save(); c.translate(x + s * 27, 48); c.fillStyle = 'rgba(20,40,63,.75)'; c.beginPath(); c.arc(0, 0, 31, 0, 7); c.fill(); c.scale(s * 1.12, 1.12); Art.head(c, i ? CAST[foe] : CAST[0], 0, false); c.restore();
       const hx = x + s * 68;
       text(n[i], hx, 40, 25, '#fff6e4', i ? 'right' : 'left', 290);
       for (let k = 0; k < 8; k++) { c.fillStyle = k < g.f[i].score ? cols[i] : 'rgba(20,40,63,.65)'; c.strokeStyle = '#fff6e4'; c.lineWidth = 2; c.beginPath(); c.arc(hx + s * (10 + k * 27), 64, 10, 0, 7); c.fill(); c.stroke(); } });
@@ -218,7 +214,7 @@
     c.setTransform(cv.width / 960, 0, 0, cv.height / 540, 0, 0); c.save();
     if (shake) c.translate(Math.random() * shake - shake / 2, Math.random() * shake / 2 - shake / 4);
     c.drawImage(scenes[stage], 0, 0, 960, 540);
-    const f1 = CAST[mode === 'duo' ? 4 : foe], up = g.phase === 'point' ? g.last.who : g.phase === 'over' ? g.winner : g.phase === 'intro' && g.t > 48 ? 2 : -1;
+    const f1 = CAST[foe], up = g.phase === 'point' ? g.last.who : g.phase === 'over' ? g.winner : g.phase === 'intro' && g.t > 48 ? 2 : -1;
     Art.owl(c, clock, up, [CAST[0].gi, f1.gi]);
     const order = g.f[1].act === 'down' ? [1, 0] : Engine.MOVES[g.f[0].act] ? [1, 0] : [0, 1];
     order.forEach(i => Art.fighter(c, g.f[i], i ? f1 : CAST[0], views[i], clock));
