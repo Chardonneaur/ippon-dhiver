@@ -2,7 +2,7 @@
 (function (root) {
   const FLOOR = 462, R = Math.PI / 180;
   const CAST = [
-    { name: 'Jean-Mac', gi: '#2fa39a', pants: '#efe5d0', belt: '#ffb04a', skin: '#e6b594', hair: '#3a2b25', beard: '#7d4c30', style: 'curly' },
+    { name: 'Jean-Marc', gi: '#2fa39a', pants: '#efe5d0', belt: '#ffb04a', skin: '#e6b594', hair: '#3a2b25', beard: '#7d4c30', style: 'curly' },
     { name: 'Pim', gi: '#e2b13c', pants: '#3d4a63', belt: '#f4ead8', skin: '#f0c49c', hair: '#b4532a', style: 'spike', line: 'Pim fait beaucoup de bruit et garde peu.' },
     { name: 'Bruma', gi: '#9a86cf', pants: '#efe5d0', belt: '#35557a', skin: '#8d5a3c', hair: '#1e1820', style: 'braid', line: 'Bruma attend que vous vous découvriez.' },
     { name: 'Osvald', gi: '#5f8a4c', pants: '#2c3a33', belt: '#e2b13c', skin: '#e8b48e', hair: '#dca94f', style: 'beard', line: 'Osvald, bûcheron, avance toujours.' },
